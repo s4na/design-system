@@ -78,12 +78,8 @@ function home() {
 
 function showGallery() {
   const gallery = main.querySelector('#gallery')
-  const query = main.querySelector('.gallery-search input').value.trim().toLowerCase()
-  const visible = parts.filter(p => {
-    if (group !== groups[0] && p.group !== group) return false
-    const classes = Object.values(p.examples).join(' ').match(/mono-[\w-]+/g) || []
-    return [p.name, p.label, p.id, p.group, ...classes].join(' ').toLowerCase().includes(query)
-  })
+  const category = group === groups[0] ? components : components.filter(p => p.group === group)
+  const visible = matches(category, main.querySelector('.gallery-search input').value)
   main.querySelector('.controls h2 span').textContent = visible.length
   main.querySelector('.category').value = group
   main.querySelectorAll('[data-group]').forEach(b => b.setAttribute('aria-pressed', b.dataset.group === group))
@@ -91,7 +87,7 @@ function showGallery() {
   gallery.className = layout
   gallery.innerHTML = visible.map(p => `<article class="tile">
     <div class="sample sample-${p.id}" inert>${p.thumbnail}</div>
-    <a href="#component/${p.id}"><strong>${p.name}</strong><span>${p.label}</span>${icon('diagonal', 16)}</a>
+    <a href="${p.url}"><strong>${p.name}</strong><span>${p.label}</span>${icon('diagonal', 16)}</a>
   </article>`).join('') || '<div class="mono-empty"><strong>一致する部品がありません</strong><button class="mono-button mono-button--outline" type="button">条件を解除</button></div>'
   const clear = gallery.querySelector(':scope > .mono-empty button')
   if (clear) clear.onclick = () => {
@@ -106,7 +102,7 @@ function showGallery() {
 function detail(part) {
   const pattern = patterns.find(p => p.parts.includes(part.id))
   const variants = Object.keys(part.examples)
-  main.innerHTML = `<article class="docs" tabindex="-1">
+  main.innerHTML = `<article class="docs" tabindex="-1" data-part="${part.id}">
     <a href="#components" class="return">${icon('left', 16)} Components</a>
     <h1>${part.name}</h1>
     <p class="lead">${part.guidance}</p>
@@ -170,6 +166,8 @@ function route(keepPosition = false) {
   overview.hidden = showDocs
   reference.hidden = !showDocs
   main = showDocs ? reference : overview
+  const tile = history.state?.tile
+  const returning = tile && tile.hash === '#component/' + reference.firstElementChild?.dataset.part
   if (!showDocs) reference.replaceChildren()
   if (part) detail(part)
   else if (hash === '#tokens') showTokens(main)
@@ -189,6 +187,21 @@ function route(keepPosition = false) {
     else link.removeAttribute('aria-current')
   }
   if (keepPosition) return
+  if (returning && !showDocs) {
+    const link = [...main.querySelectorAll('.tile > a')].find(a => a.hash === tile.hash)
+    if (link) {
+      // Wait for the browser's #components jump before restoring the rebuilt link.
+      requestAnimationFrame(() => {
+        if (!link.isConnected) return
+        link.focus({ preventScroll: true })
+        const header = document.querySelector('.masthead').getBoundingClientRect().bottom
+        const visible = tile.top >= header && tile.top + link.offsetHeight <= innerHeight
+        const top = visible ? tile.top : (innerHeight + header - link.offsetHeight) / 2
+        window.scrollBy(0, link.getBoundingClientRect().top - top)
+      })
+      return
+    }
+  }
   const section = pattern ? '#patterns' : hash === '#components' ? hash : null
   const target = main.querySelector(section || '.docs')
   target?.focus({ preventScroll: true })
@@ -227,17 +240,38 @@ async function copy(button) {
   }
 }
 
+// Index the example classes once for both the gallery and site search.
+const components = parts.map(p => {
+  const classes = new Set(Object.values(p.examples).join(' ').match(/mono-[\w-]+/g))
+  return { ...p, url: '#component/' + p.id, tags: [p.group, p.id, ...classes].join(' ') }
+})
 const pages = [
   ...patterns.map(p => ({ name: p.name, label: p.label, url: '#patterns/' + p.id, tags: 'patterns 画面例 ' + p.info })),
   { name: 'Build CSS', label: '必要な部品だけ保存', url: '#customize', tags: '選択 部分 軽量 ダウンロード カスタム' },
-  ...parts.map(p => ({ name: p.name, label: p.label, url: '#component/' + p.id, tags: p.group })),
+  ...components,
   { name: 'Tokens', label: 'デザイントークン', url: '#tokens', tags: 'カラー 色 余白 サイズ color spacing radius' },
   { name: 'Guide', label: '導入ガイド', url: '#guide', tags: '使い方 インストール css ダウンロード' },
 ]
 
+function matches(items, value) {
+  const term = value.normalize('NFKC').trim().toLowerCase().replace(/^\.(?=mono-)/, '')
+  if (!term) return items
+  // Enter opens the first result. Prefer the component itself over examples that use it.
+  const exact = [], names = [], related = []
+  for (const p of items) {
+    const name = p.name.toLowerCase()
+    const label = p.label.toLowerCase()
+    const ownClass = p.id && (term === 'mono-' + p.id ||
+      (term.startsWith('mono-' + p.id + '--') && p.tags.includes(term)))
+    if (term === name || term === label || term === p.id || ownClass) exact.push(p)
+    else if (name.includes(term) || label.includes(term)) names.push(p)
+    else if (p.tags.toLowerCase().includes(term)) related.push(p)
+  }
+  return exact.concat(names, related)
+}
+
 function search() {
-  const term = query.value.toLowerCase().trim()
-  results.innerHTML = pages.filter(p => [p.name, p.label, p.tags].some(t => t.toLowerCase().includes(term)))
+  results.innerHTML = matches(pages, query.value)
     .map(p => `<a href="${p.url}">${p.name} <span>${p.label}</span>${icon('right', 16)}</a>`)
     .join('') || '<p role="status">一致する項目がありません。</p>'
   results.scrollTop = 0
@@ -313,7 +347,16 @@ document.addEventListener('click', e => {
   if (button === menu) toggleMenu(menu.getAttribute('aria-expanded') !== 'true')
   else if (menu.getAttribute('aria-expanded') === 'true') toggleMenu(false)
   if (link?.hash && !e.defaultPrevented && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
-    if (link.closest('.example-links')) {
+    if (link.matches('.tile > a')) {
+      e.preventDefault()
+      const tile = { hash: link.hash, top: link.getBoundingClientRect().top }
+      history.replaceState({ ...history.state, tile }, '')
+      history.pushState({ fromGallery: true }, '', link.hash)
+      route()
+    } else if (link.matches('.return') && history.state?.fromGallery) {
+      e.preventDefault()
+      history.back()
+    } else if (link.closest('.example-links')) {
       e.preventDefault()
       switchPattern(link.hash)
     } else if (link.hash === location.hash) {
