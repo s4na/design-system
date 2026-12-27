@@ -1,3 +1,5 @@
+import { initTagField } from './tagfield.js'
+
 // The stylesheet is the source of truth. Markers bound whole rules, including
 // their media queries, keyframes and nested selectors. No CSS is parsed at runtime
 // in the consuming app. Only the catalog and the build-time CLI use this module.
@@ -48,5 +50,7 @@ export function componentCSS(css, parts) {
 export function inlineStyles(css, html) {
   const link = '<link rel="stylesheet" href="./mono.css">'
   if (!html.includes(link)) throw new Error('Missing local stylesheet')
+  // Keep one implementation in source, and ship zero imports in saved screens.
+  html = html.replace("import { initTagField } from './tagfield.js'", () => initTagField.toString())
   return html.replace(link, () => `<style data-mono-styles>\n${subset(css, html)}</style>`)
 }

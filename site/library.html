@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>素材ライブラリ · Mono</title>
+  <link rel="stylesheet" href="./mono.css">
+  <style>
+    [hidden] { display: none !important; }
+    body { margin: 0; background: var(--mono-bg); }
+    body:has(dialog[open]) { overflow: hidden; }
+    main { padding-block: clamp(1rem, 3vw, 2rem); }
+    main.dragging { outline: 2px dashed var(--mono-fg); outline-offset: -6px; }
+    h1, h2, p { margin: 0; }
+    h1 { font-size: clamp(1.25rem, 4vw, 1.8rem); letter-spacing: -.04em; }
+    .title, #position { margin-inline-end: auto; }
+    .title { display: flex; align-items: baseline; gap: .7rem; }
+    p, #count, #position, #feedback { color: var(--mono-muted); font-size: var(--mono-xs); }
+    #count, #position { font-variant-numeric: tabular-nums; }
+    .controls { display: flex; flex-wrap: wrap; gap: .5rem; margin-block-start: .5rem; }
+    .controls label.mono-input-icon { flex: 1 1 14rem; min-width: 0; }
+    .controls select { width: auto; max-width: 100%; }
+    .controls .mono-input { border-color: var(--mono-border); }
+    #items { --mono-media-min: 16.5rem; margin-block: .5rem; }
+    .mono-rating[role="radiogroup"] { display: grid; }
+    #items[data-view="list"] { gap: .6rem; --mono-card-columns: min(29%, 8rem) minmax(0, 1fr); }
+    #items[data-view="list"] .mono-cover { align-self: stretch; aspect-ratio: auto; min-height: 5rem; }
+    .meta { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; }
+    .meta strong { font-size: 1rem; margin-inline-end: auto; }
+    .meta .mono-rating { font-size: .875rem; letter-spacing: .04em; }
+    .meta strong, .mono-media-card small { max-inline-size: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mono-media-card small { min-height: 1.5em; }
+    #undo { pointer-events: auto; }
+    #undo button { padding: .5rem; background: transparent; color: inherit; border: 0; text-decoration: underline; cursor: pointer; min-height: 44px; }
+    #undo span { min-width: 0; }
+    dialog.mono-dialog { width: min(60rem, 100% - 1.5rem); max-height: calc(100dvh - 1.5rem); padding: 0; }
+    dialog header { position: sticky; top: 0; z-index: 2; padding: .75rem; border-bottom: 1px solid var(--mono-border); background: var(--mono-bg); }
+    .mono-inspector { padding: clamp(.8rem, 3vw, 1.5rem); }
+    #preview { width: 100%; display: block; object-fit: contain; max-height: 62dvh; border-radius: var(--mono-radius); background: var(--mono-subtle); }
+    #name { font-size: var(--mono-lg); }
+    .edit { width: 100%; }
+    .edit label { display: grid; gap: .3rem; }
+    .edit footer { justify-content: space-between; }
+    .edit .mono-tag-field { margin-top: .25rem; }
+    .edit .mono-tag-field [role="listbox"] { max-height: min(10rem, 35dvh); }
+    @media (max-width: 43rem) {
+      .controls label.mono-input-icon { flex-basis: 100%; }
+      .controls select { flex: 1 1 6rem; padding-inline: .35rem; }
+      .controls .mono-segmented label { padding-inline: .625rem; }
+      #preview { max-height: 32dvh; }
+      #items { --mono-media-min: 9.5rem; gap: .75rem; }
+    }
+    @media (min-width: 23rem) and (max-width: 35rem) {
+      #items:not([data-view="list"]) .meta { display: grid; gap: 0; }
+    }
+    @media (max-width: 23rem) {
+      #add span { display: none; }
+      #add { min-width: 44px; }
+    }
+    @media (max-width: 25rem) {
+      .controls select { flex-basis: 5.25rem; }
+      .controls .mono-segmented label { padding-inline: .5rem; }
+      #add { padding-inline: .7rem; }
+      dialog header.mono-row { gap: .25rem; }
+    }
+  </style>
+</head>
+<body>
+  <main class="mono-container mono-stack">
+    <header class="mono-row">
+      <div class="title"><h1>素材ライブラリ</h1><span id="count" role="status"></span></div>
+      <button class="mono-button" id="add" aria-label="画像を追加" title="画像を追加">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1v14M1 8h14" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+        <span>画像を追加</span>
+      </button>
+      <input id="pick" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden>
+    </header>
+    <p>画像はドロップや貼り付けでも追加できます。再読み込みで初期状態に戻ります。</p>
+    <section id="queue" class="mono-queue" aria-label="読み込み状況" hidden>
+      <div>
+        <strong role="status" id="report"></strong>
+        <button id="dismiss" class="mono-button mono-button--outline mono-button--small">閉じる</button>
+      </div>
+      <progress id="progress" aria-label="処理した件数"></progress>
+      <div data-state="error" id="errors" role="alert" hidden></div>
+    </section>
+    <div class="controls">
+      <label class="mono-input-icon">
+        <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="m12.5 12.5 5 5"/></svg>
+        <input type="search" class="mono-input" id="query" placeholder="名前、タグ、メモを検索" aria-label="素材を検索">
+      </label>
+      <select class="mono-input" id="score" aria-label="評価で絞り込む">
+        <option value="">全評価</option>
+        <option value="5">★ 5</option>
+        <option value="4">★ 4 以上</option>
+        <option value="3">★ 3 以上</option>
+        <option value="0">未評価</option>
+      </select>
+      <select class="mono-input" id="sort" aria-label="並べ替え">
+        <option value="recent">追加順</option><option value="name">名前順</option><option value="rating">評価順</option>
+      </select>
+      <div class="mono-segmented" role="group" aria-label="表示形式">
+        <label title="グリッド"><input type="radio" name="view" value="grid" aria-label="グリッド" checked>
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d="M1 1h7v7H1zM10 1h7v7h-7zM1 10h7v7H1zM10 10h7v7h-7z"/></svg>
+        </label>
+        <label title="リスト"><input type="radio" name="view" value="list" aria-label="リスト">
+          <svg width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 3h3m2 0h11M1 9h3m2 0h11M1 15h3m2 0h11"/></svg>
+        </label>
+      </div>
+    </div>
+    <div class="mono-facets" id="filters" role="group" aria-label="すべての条件に一致する素材を表示"></div>
+    <div id="items" class="mono-media-grid"></div>
+    <div id="empty" class="mono-empty" hidden>
+      <strong>表示できる素材がありません</strong>
+      <button class="mono-button mono-button--outline" id="reset">絞り込みを解除</button>
+    </div>
+    <div id="undo" class="mono-toast mono-toast--floating" hidden>
+      <span role="status">素材を削除しました</span>
+      <button id="restore">元に戻す</button>
+      <button id="forget" aria-label="通知を閉じる">×</button>
+    </div>
+  </main>
+
+  <dialog id="detail" class="mono-dialog" aria-labelledby="name">
+    <header class="mono-row">
+      <span id="position" aria-live="polite"></span>
+      <button id="prev" class="mono-button mono-button--outline mono-button--icon" aria-label="前の素材" title="前の素材（←）">←</button>
+      <button id="next" class="mono-button mono-button--outline mono-button--icon" aria-label="次の素材" title="次の素材（→）">→</button>
+      <button id="done" class="mono-button" autofocus>閉じる</button>
+    </header>
+    <div class="mono-inspector">
+      <img id="preview" alt="">
+      <section class="mono-stack edit">
+        <h2 id="name"></h2>
+        <div>
+          評価
+          <div class="mono-rating" role="radiogroup" aria-label="評価（5段階）">
+            <label><input type="radio" name="rating" value="0" aria-label="未評価">解除</label>
+            <label><input type="radio" name="rating" value="1" aria-label="星1つ"><span aria-hidden="true"></span></label>
+            <label><input type="radio" name="rating" value="2" aria-label="星2つ"><span aria-hidden="true"></span></label>
+            <label><input type="radio" name="rating" value="3" aria-label="星3つ"><span aria-hidden="true"></span></label>
+            <label><input type="radio" name="rating" value="4" aria-label="星4つ"><span aria-hidden="true"></span></label>
+            <label><input type="radio" name="rating" value="5" aria-label="星5つ"><span aria-hidden="true"></span></label>
+          </div>
+        </div>
+        <div>タグ
+          <div class="mono-tag-field" id="tags">
+            <input autocomplete="off" aria-label="タグ" placeholder="入力して Enter で追加">
+          </div>
+        </div>
+        <label>メモ<textarea class="mono-input" id="note" rows="4" placeholder="使い道や気づいたこと"></textarea></label>
+        <footer class="mono-row">
+          <span id="feedback" role="status"></span>
+          <button id="remove" class="mono-button mono-button--outline">削除</button>
+        </footer>
+      </section>
+    </div>
+  </dialog>
+  <script type="module">
+    import { initTagField } from './tagfield.js'
+    function printArt(index) {
+      const repeat = (n, draw) => Array.from({ length: n }, (_, i) => draw(i)).join('')
+      const paper = '#f4f4f4', ink = '#101010'
+      const dark = [0, 3, 6].includes(index)
+      const bg = dark ? ink : paper, fg = dark ? paper : ink
+      const art = [
+        () => `<g transform="translate(180 120) rotate(-25) scale(1.12 .74)" fill="none" stroke="${fg}" stroke-width="1.5">
+          ${repeat(48, i => `<ellipse transform="rotate(${7.5 * i})" cx="78" rx="60" ry="36"/>`)}
+        </g>`,
+        () => `<circle cx="180" cy="116" r="94"/><path d="M0 131h360v109H0z"/>
+          ${repeat(12, i => `<path fill="${paper}" d="M0 ${131 + i * 9}h360v${8 - i * .625}H0z"/>`)}`,
+        () => `<g transform="translate(180 120) rotate(-24)">
+          ${repeat(6, i => `<g transform="translate(${72 * i - 216} 0)">
+            <path d="M0 -114l44 52v176L0 62z"/>
+            <path fill="#aaa" d="M44 -62l28 -52V62l-28 52z"/>
+          </g>`)}
+        </g>`,
+        () => `<g fill="none" stroke="${fg}" stroke-width="2">
+          ${repeat(42, i => `<path d="M-5 ${i * 6 + 10}C135 ${i * 3 - 130} 170 ${i * 10 + 225} 365 ${i * 6 - 70}"/>`)}
+        </g>`,
+        () => repeat(247, i => {
+          const x = i % 19, y = Math.floor(i / 19)
+          const r = 6 + 5.6 * Math.sin(.36 * x + .4 * y - .07 * x * y - 1.7)
+          return `<circle cx="${x * 20}" cy="${y * 20}" r="${r.toFixed(1)}"/>`
+        }),
+        () => `<g fill="none" stroke="${ink}" stroke-width="8">
+          ${repeat(8, i => `<path d="M${i * 16 - 62} 240V158a${178 - i * 16} ${178 - i * 16} 0 0 1 ${356 - i * 32} 0v82"/>`)}
+        </g><circle cx="116" cy="170" r="38"/>`,
+        () => repeat(64, i => `<circle cx="169" cy="106" r="${181 - i * 1.75}" opacity=".03"/>`) +
+          `<circle cx="182" cy="122" r="92" fill="${ink}"/><circle cx="280" cy="182" r="10"/>`,
+        () => repeat(18, i => `<ellipse cx="179" cy="120" rx="160" ry="10" stroke="${paper}" stroke-width="2" transform="rotate(${i * 5 - 42.5} 122 120)"/>`),
+      ]
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 240" aria-hidden="true" fill="${fg}"><rect width="360" height="240" fill="${bg}"/>${art[index]()}</svg>`
+    }
+
+    const $ = id => document.getElementById(id)
+    const records = [
+      ['Orbit', 5, ['線画', '円'], '線を重ねた軌道。'],
+      ['Noon', 4, ['風景', '円'], '昼の水面。'],
+      ['Fold', 3, ['立体'], '折り紙をヒントに。'],
+      ['Flux', 5, ['線画'], '流れを曲線で表現。'],
+      ['Halftone', 0, ['円', '立体'], '点の大きさで奥行きを作る。'],
+      ['Arch', 4, ['線画', '風景'], '橋と影。'],
+      ['Eclipse', 0, ['円', '風景'], '夜の空。'],
+      ['Drift', 2, ['立体', '線画'], '平面を積み重ねる。'],
+    ].map(([name, rating, tags, note], index) => ({
+      name, rating, tags, note, src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(printArt(index)),
+    }))
+
+    const filters = new Set()
+    const detail = $('detail')
+    const allTags = () => [...new Set(records.flatMap(record => record.tags))]
+    const normalize = text => text.normalize('NFKC').toLowerCase()
+    let visible = []
+    let current
+    let removed
+    let sequence = []
+
+    function showFilters() {
+      const buttons = [...new Set([...allTags(), ...filters])].map(tag => {
+        const button = document.createElement('button')
+        button.textContent = tag
+        button.setAttribute('aria-pressed', filters.has(tag))
+        button.onclick = () => {
+          if (filters.has(tag)) filters.delete(tag)
+          else filters.add(tag)
+          button.setAttribute('aria-pressed', filters.has(tag))
+          render()
+        }
+        return button
+      })
+      $('filters').replaceChildren(...buttons)
+    }
+
+    // Retain decoded thumbnails across searches. Editing only invalidates that card.
+    const cards = new WeakMap()
+    function card(record) {
+      if (cards.has(record)) return cards.get(record)
+      const button = document.createElement('button')
+      button.className = 'mono-media-card'
+      button.setAttribute('aria-haspopup', 'dialog')
+      button.innerHTML = `<span class="mono-cover"><img alt="" loading="lazy" decoding="async"></span>
+        <span>
+          <span class="meta"><strong></strong><span class="mono-rating mono-rating--compact" role="img"></span></span>
+          <small></small>
+        </span>`
+      const image = button.querySelector('img')
+      image.onerror = () => {
+        const cover = image.parentElement
+        cover.dataset.state = 'error'
+        cover.textContent = '画像を表示できません'
+      }
+      image.src = record.src
+      button.querySelector('strong').textContent = record.name
+      button.querySelector('small').textContent = record.tags.join('  /  ') || 'タグなし'
+      const rating = button.querySelector('[role="img"]')
+      rating.setAttribute('aria-label', record.rating ? '5段階中' + record.rating : '未評価')
+      rating.textContent = '★'.repeat(record.rating) + '☆'.repeat(5 - record.rating)
+      button.onclick = () => {
+        // Navigate in the original order even if an edit changes the current filter or sort.
+        sequence = visible.slice()
+        inspect(record)
+        detail.showModal()
+      }
+      cards.set(record, button)
+      return button
+    }
+
+    function render() {
+      const words = normalize($('query').value).trim().split(/\s+/)
+      const score = $('score').value
+      const required = [...filters]
+      visible = records.filter(item => {
+        const text = normalize([item.name, ...item.tags, item.note].join(' '))
+        return words.every(word => text.includes(word)) &&
+          required.every(tag => item.tags.includes(tag)) &&
+          (!score || (score === '0' ? !item.rating : item.rating >= Number(score)))
+      })
+      if ($('sort').value === 'rating') visible.sort((a, b) => b.rating - a.rating)
+      if ($('sort').value === 'name') visible.sort((a, b) => a.name.localeCompare(b.name, 'ja', { numeric: true }))
+      $('count').textContent = visible.length + ' 件'
+      $('items').replaceChildren(...visible.map(card))
+      $('empty').hidden = !!visible.length
+      $('reset').textContent = records.length ? '絞り込みを解除' : '画像を追加'
+    }
+
+    function resetFilters() {
+      $('query').value = $('score').value = ''
+      filters.clear()
+      showFilters()
+      render()
+    }
+
+    $('query').oninput = $('score').onchange = $('sort').onchange = render
+    $('reset').onclick = () => {
+      if (!records.length) return $('pick').click()
+      resetFilters()
+      $('query').focus()
+    }
+    document.querySelector('.mono-segmented').onchange = event => {
+      $('items').dataset.view = event.target.value
+    }
+
+    function changed() {
+      cards.delete(current)
+      $('feedback').textContent = 'このページに反映しました'
+    }
+
+    function inspect(record) {
+      current = record
+      const index = sequence.indexOf(record)
+      $('position').textContent = (index + 1) + ' / ' + sequence.length
+      $('prev').disabled = index === 0
+      $('next').disabled = index === sequence.length - 1
+      $('preview').src = record.src
+      $('name').textContent = record.name
+      $('feedback').textContent = '変更はすぐに反映されます'
+      $('note').value = record.note
+      document.querySelector('input[name="rating"][value="' + record.rating + '"]').checked = true
+      $('tags').querySelector('input').value = ''
+      initTagField($('tags'), {
+        tags: record.tags, suggestions: allTags(),
+        onChange(tags) { record.tags = tags; changed() },
+      })
+      detail.scrollTop = 0
+    }
+
+    function move(offset) {
+      const target = sequence[sequence.indexOf(current) + offset]
+      if (!target) return
+      const focus = document.activeElement
+      inspect(target)
+      if (focus.disabled || !detail.querySelector('header').contains(focus)) $('done').focus()
+    }
+
+    $('prev').onclick = () => move(-1)
+    $('next').onclick = () => move(1)
+    detail.onkeydown = event => {
+      if (event.isComposing || event.altKey || event.metaKey || event.ctrlKey ||
+        event.target.closest('input, textarea, select, [contenteditable]')) return
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+        event.preventDefault()
+        move(event.key === 'ArrowLeft' ? -1 : 1)
+      }
+    }
+    document.querySelector('.mono-rating[role="radiogroup"]').onchange = event => {
+      current.rating = Number(event.target.value)
+      changed()
+    }
+    $('note').oninput = event => {
+      current.note = event.target.value
+      changed()
+    }
+    $('done').onclick = () => detail.close()
+    detail.onclose = () => {
+      showFilters()
+      render()
+      const index = visible.indexOf(current)
+      const target = index >= 0 ? $('items').children[index] : $('query')
+      if (removed?.record === current) $('restore').focus()
+      else target.focus()
+      $('preview').removeAttribute('src')
+      sequence = []
+    }
+
+    function discardUndo() {
+      if (removed?.record.src.startsWith('blob:')) URL.revokeObjectURL(removed.record.src)
+      removed = null
+      $('undo').hidden = true
+    }
+    $('remove').onclick = () => {
+      discardUndo()
+      const index = records.indexOf(current)
+      removed = { record: current, next: records[index + 1] }
+      records.splice(index, 1)
+      $('undo').hidden = false
+      detail.close()
+    }
+    $('forget').onclick = () => {
+      discardUndo()
+      $('query').focus()
+    }
+    $('restore').onclick = () => {
+      const { record, next } = removed
+      records.splice(next ? records.indexOf(next) : records.length, 0, record)
+      removed = null
+      $('undo').hidden = true
+      showFilters()
+      render()
+      if (!visible.includes(record)) resetFilters()
+      $('items').children[visible.indexOf(record)].focus()
+    }
+
+    async function loadImage(file) {
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+        throw new Error('PNG、JPEG、WebP を選んでください')
+      }
+      if (file.size > 10 * 1024 * 1024) throw new Error('10 MB 以下の画像を選んでください')
+      const image = new Image()
+      const src = URL.createObjectURL(file)
+      try {
+        image.src = src
+        await image.decode()
+        return { name: file.name, src, tags: [], rating: 0, note: '' }
+      } catch {
+        URL.revokeObjectURL(src)
+        throw new Error('画像を開けません。別のファイルを選んでください')
+      }
+    }
+
+    let busy = false
+    async function addFiles(files) {
+      if (!files.length || busy || detail.open) return
+      busy = true
+      $('add').disabled = $('dismiss').hidden = true
+      $('queue').hidden = false
+      $('progress').max = files.length
+      $('progress').value = 0
+      $('errors').hidden = true
+      $('errors').replaceChildren()
+      const added = []
+      for (const [index, file] of files.entries()) {
+        $('report').textContent = `読み込み中　${index + 1} / ${files.length}`
+        try {
+          added.push(await loadImage(file))
+        } catch (error) {
+          const label = document.createElement('span')
+          label.textContent = file.name + ' — ' + error.message
+          $('errors').append(label)
+          $('errors').hidden = false
+        }
+        $('progress').value = index + 1
+      }
+      if (added.length) {
+        records.unshift(...added)
+        $('sort').value = 'recent'
+        resetFilters()
+      }
+      $('report').textContent = `${added.length} 件追加・${files.length - added.length} 件失敗`
+      busy = $('add').disabled = $('dismiss').hidden = false
+    }
+    $('dismiss').onclick = () => {
+      $('queue').hidden = true
+      $('add').focus()
+    }
+    $('add').onclick = () => $('pick').click()
+    $('pick').onchange = event => {
+      addFiles([...event.target.files])
+      event.target.value = ''
+    }
+    document.ondragover = event => {
+      if (!event.dataTransfer.types.includes('Files')) return
+      event.preventDefault()
+      if (!detail.open && !busy) document.querySelector('main').classList.add('dragging')
+    }
+    document.ondragleave = event => {
+      if (!event.relatedTarget) document.querySelector('main').classList.remove('dragging')
+    }
+    document.ondrop = event => {
+      event.preventDefault()
+      document.querySelector('main').classList.remove('dragging')
+      addFiles([...event.dataTransfer.files])
+    }
+    document.onpaste = event => {
+      if (detail.open || !event.clipboardData.files.length) return
+      event.preventDefault()
+      addFiles([...event.clipboardData.files])
+    }
+    resetFilters()
+  </script>
+</body>
+</html>
