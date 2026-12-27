@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>個人設定 · Mono</title>
+  <link rel="stylesheet" href="./mono.css">
+  <style>
+    body { margin: 0; background: var(--mono-bg); }
+    main { max-width: 40rem; margin: auto; padding: clamp(1rem, 4vw, 2rem); }
+    h1.mono-heading { font-size: var(--mono-xl); }
+    h2.mono-heading, #name { font-size: var(--mono-base); }
+    section { margin-block: var(--mono-space-4); }
+    .account { display: flex; align-items: center; gap: var(--mono-space-3); }
+    .account .mono-avatar { --mono-control: 3rem; }
+    .mono-setting .mono-muted { display: block; margin-top: var(--mono-space-1); }
+    .mono-dialog form { gap: var(--mono-space-4); }
+    .mono-dialog .mono-row { justify-content: end; }
+    #hint { font-size: var(--mono-xs); }
+    body:has(dialog[open]) { overflow: hidden; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1 class="mono-heading">個人設定</h1>
+
+    <section class="mono-setting" aria-label="プロフィール">
+      <div class="account">
+        <span class="mono-avatar mono-avatar--sphere" aria-hidden="true"></span>
+        <div>
+          <strong class="mono-label" id="name">星野 葵</strong>
+          <span class="mono-muted" id="job">デザイナー</span>
+        </div>
+      </div>
+      <button type="button" class="mono-button mono-button--outline" id="edit" aria-haspopup="dialog">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+          <path d="m4 15 12-12a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3L9 20l-6 1zM14 5l5 5"/>
+        </svg>
+        編集
+      </button>
+    </section>
+
+    <section aria-labelledby="notifications">
+      <h2 class="mono-heading" id="notifications">通知</h2>
+      <label class="mono-setting">
+        <span>
+          <span class="mono-label">メンション</span>
+          <span class="mono-muted" id="mentions">自分宛ての呼びかけを知らせます。</span>
+        </span>
+        <span class="mono-switch">
+          <input type="checkbox" role="switch" autocomplete="off" aria-label="メンション" aria-describedby="mentions" checked>
+        </span>
+      </label>
+      <label class="mono-setting">
+        <span>
+          <span class="mono-label">コメント</span>
+          <span class="mono-muted" id="comments">デザインへの返信を知らせます。</span>
+        </span>
+        <span class="mono-switch">
+          <input type="checkbox" role="switch" autocomplete="off" aria-label="コメント" aria-describedby="comments" checked>
+        </span>
+      </label>
+      <label class="mono-setting">
+        <span>
+          <span class="mono-label">週次レポート</span>
+          <span class="mono-muted" id="weekly">毎週月曜日にチームの活動をまとめて届けます。</span>
+        </span>
+        <span class="mono-switch">
+          <input type="checkbox" role="switch" autocomplete="off" aria-label="週次レポート" aria-describedby="weekly">
+        </span>
+      </label>
+    </section>
+
+    <p class="mono-muted" id="hint">この例では通知を送りません。再読み込みすると設定は元に戻ります。</p>
+  </main>
+
+  <dialog class="mono-dialog mono-dialog--sheet" id="profile" aria-labelledby="title">
+    <form method="dialog" class="mono-stack" novalidate>
+      <h2 class="mono-heading" id="title">プロフィールを編集</h2>
+      <div class="mono-field">
+        <label for="display-name" class="mono-label">表示名</label>
+        <input class="mono-input" id="display-name" autocomplete="off" maxlength="24"
+          required autofocus aria-describedby="error">
+        <span id="error" class="mono-error" role="alert"></span>
+      </div>
+      <label class="mono-field">
+        <span class="mono-label">担当</span>
+        <select class="mono-input" id="role">
+          <option>デザイナー</option>
+          <option>エンジニア</option>
+          <option>プロダクトマネージャー</option>
+        </select>
+      </label>
+      <div class="mono-row">
+        <button type="button" class="mono-button mono-button--outline" id="cancel">キャンセル</button>
+        <button class="mono-button" id="save">保存する</button>
+      </div>
+    </form>
+  </dialog>
+  <div class="mono-toast mono-toast--floating" role="status" id="toast"></div>
+
+  <script>
+    const dialog = document.querySelector('#profile')
+    const displayName = document.querySelector('#display-name')
+    const role = document.querySelector('#role')
+    const error = document.querySelector('#error')
+    const toast = document.querySelector('#toast')
+    let timeout
+
+    function notify(message) {
+      clearTimeout(timeout)
+      toast.textContent = message
+      timeout = setTimeout(() => { toast.textContent = '' }, 3000)
+    }
+
+    function clearError() {
+      error.textContent = ''
+      displayName.removeAttribute('aria-invalid')
+    }
+
+    document.querySelector('#edit').onclick = () => {
+      toast.textContent = ''
+      clearError()
+      displayName.value = document.querySelector('#name').textContent
+      role.value = document.querySelector('#job').textContent
+      dialog.showModal()
+    }
+    document.querySelector('#cancel').onclick = () => dialog.close()
+    displayName.oninput = clearError
+    dialog.querySelector('form').onsubmit = event => {
+      event.preventDefault()
+      if (!displayName.value.trim()) {
+        displayName.setAttribute('aria-invalid', 'true')
+        error.textContent = '表示名を入力してください。'
+        displayName.focus()
+        return
+      }
+      document.querySelector('#name').textContent = displayName.value.trim()
+      document.querySelector('#job').textContent = role.value
+      dialog.close()
+      notify('プロフィールを保存しました')
+    }
+
+    document.querySelectorAll('[role="switch"]').forEach(input => {
+      input.onchange = () => {
+        const state = input.checked ? 'オン' : 'オフ'
+        notify(input.getAttribute('aria-label') + 'を' + state + 'にしました')
+      }
+    })
+  </script>
+</body>
+</html>
