@@ -1,0 +1,230 @@
+import { groups, parts } from './catalog.js'
+import { icon } from './icons.js'
+import { codeBlock, download, guide, tokens } from './docs.js'
+
+const main = document.querySelector('main')
+const menu = document.querySelector('.menu')
+const dialog = document.querySelector('dialog')
+const query = dialog.querySelector('input')
+const results = dialog.querySelector('.results')
+const theme = document.querySelector('[data-theme-toggle]')
+const notice = document.querySelector('.notice')
+let group = groups[0]
+let layout = 'grid'
+let timer
+
+function home() {
+  main.innerHTML = `<section class="hero">
+    <div>
+      <h1>Mono Design System</h1>
+      <p>白と黒を基調にした、依存ゼロのデザインシステム。<br>CSS ファイルひとつで、すぐに使い始められます。</p>
+      <div class="hero-actions">
+        <a class="mono-button" href="#guide">はじめる ${icon('right', 17)}</a>
+        ${download}
+      </div>
+    </div>
+    <img src="./layers.svg" alt="" width="480" height="328">
+  </section>
+  <section id="components" tabindex="-1">
+    <div class="controls">
+      <h2>Components <span aria-live="polite"></span></h2>
+      <div class="filters" role="group" aria-label="カテゴリー">
+        ${groups.map(label => `<button data-group="${label}">${label}</button>`).join('')}
+      </div>
+      <div class="views" role="group" aria-label="表示形式">
+        <button class="tool" aria-label="グリッド表示" data-view="grid">${icon('grid', 17)}</button>
+        <button class="tool" aria-label="リスト表示" data-view="list">${icon('list', 17)}</button>
+      </div>
+    </div>
+    <div id="gallery"></div>
+  </section>`
+  showGallery()
+}
+
+function showGallery() {
+  const gallery = main.querySelector('#gallery')
+  const visible = parts.filter(p => group === groups[0] || p.group === group)
+  main.querySelector('.controls h2 span').textContent = visible.length
+  main.querySelectorAll('[data-group]').forEach(b => b.setAttribute('aria-pressed', b.dataset.group === group))
+  main.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === layout))
+  gallery.className = layout
+  gallery.innerHTML = visible.map(p => `<article class="tile">
+    <div class="sample sample-${p.id}" inert>${p.thumbnail}</div>
+    <a href="#component/${p.id}">${p.name}<span>${p.label}</span>${icon('diagonal', 16)}</a>
+  </article>`).join('')
+}
+
+function detail(part) {
+  const variants = Object.keys(part.examples)
+  main.innerHTML = `<article class="docs" tabindex="-1">
+    <a href="#components" class="return">${icon('left', 16)} Components</a>
+    <h1>${part.name}</h1>
+    <p class="lead">${part.guidance}</p>
+    ${variants.length > 1 ? `<div class="filters" role="group" aria-label="バリエーション">
+      ${variants.map(v => `<button data-variant="${v}">${v}</button>`).join('')}
+    </div>` : ''}
+    <div class="demo" id="preview"></div>
+    ${codeBlock('', 'HTML', 'source')}
+    <p class="tip"><a href="#guide">導入ガイド</a>に沿って mono.css を読み込んでから、HTML を貼り付けてください。</p>
+  </article>`
+  function preview(key) {
+    main.querySelector('#preview').innerHTML = part.examples[key]
+    main.querySelector('#source').textContent = part.examples[key]
+    main.querySelectorAll('[data-variant]').forEach(b => b.setAttribute('aria-pressed', b.dataset.variant === key))
+  }
+  main.querySelectorAll('[data-variant]').forEach(b => b.onclick = () => preview(b.dataset.variant))
+  preview(variants[0])
+
+  // Keep pagination in the example instead of navigating away from the docs.
+  main.querySelectorAll('.mono-pagination a').forEach(link => {
+    link.onclick = e => {
+      e.preventDefault()
+      main.querySelector('.mono-pagination [aria-current]').removeAttribute('aria-current')
+      link.setAttribute('aria-current', 'page')
+      main.querySelector('#source').textContent = main.querySelector('#preview').innerHTML
+    }
+  })
+}
+
+function route() {
+  notice.textContent = ''
+  const hash = location.hash
+  const part = parts.find(p => hash === `#component/${p.id}`)
+  const title = part?.name || (hash === '#tokens' ? 'Tokens' : hash === '#guide' ? 'Guide' : '')
+  document.title = title ? `${title} · Mono Design System` : 'Mono Design System'
+
+  if (part) detail(part)
+  else if (hash === '#tokens') main.innerHTML = tokens()
+  else if (hash === '#guide') main.innerHTML = guide()
+  else home()
+
+  for (const link of document.querySelectorAll('.nav a')) {
+    if (link.hash === (part ? '#components' : hash)) link.setAttribute('aria-current', 'page')
+    else link.removeAttribute('aria-current')
+  }
+  const target = main.querySelector(hash === '#components' ? '#components' : '.docs')
+  target?.focus({ preventScroll: true })
+  if (hash === '#components') target.scrollIntoView()
+  else window.scrollTo(0, 0)
+}
+
+function setTheme(mode) {
+  const dark = mode === 'dark'
+  document.documentElement.dataset.monoTheme = dark ? 'dark' : 'light'
+  theme.innerHTML = icon(dark ? 'sun' : 'moon', 20)
+  theme.title = dark ? 'ライトテーマ' : 'ダークテーマ'
+  theme.setAttribute('aria-label', theme.title + 'に切り替える')
+}
+
+function notify(message) {
+  notice.textContent = message
+  clearTimeout(timer)
+  timer = setTimeout(() => notice.textContent = '', 2500)
+}
+
+async function copy(button) {
+  const code = button.closest('.code-block')?.querySelector('code')
+  const value = code?.textContent || button.dataset.copy
+  try {
+    await navigator.clipboard.writeText(value)
+    notify('コピーしました')
+  } catch {
+    if (code) {
+      window.getSelection().selectAllChildren(code)
+      notify('選択されたコードを手動でコピーしてください')
+    } else {
+      window.prompt('この値をコピーしてください', value)
+    }
+  }
+}
+
+const pages = [
+  ...parts.map(p => ({ name: p.name, label: p.label, url: '#component/' + p.id, tags: p.group })),
+  { name: 'Tokens', label: 'デザイントークン', url: '#tokens', tags: 'カラー 色 余白 サイズ color spacing radius' },
+  { name: 'Guide', label: '導入ガイド', url: '#guide', tags: '使い方 インストール css ダウンロード' },
+]
+
+function search() {
+  const term = query.value.toLowerCase().trim()
+  results.innerHTML = pages.filter(p => [p.name, p.label, p.tags].some(t => t.toLowerCase().includes(term)))
+    .map(p => `<a href="${p.url}">${p.name} <span>${p.label}</span>${icon('right', 16)}</a>`)
+    .join('') || '<p role="status">一致する項目がありません。</p>'
+  results.scrollTop = 0
+}
+
+function openSearch() {
+  query.value = ''
+  search()
+  dialog.showModal()
+  query.focus()
+}
+
+function toggleMenu(open) {
+  menu.setAttribute('aria-expanded', open)
+  menu.innerHTML = icon(open ? 'close' : 'menu')
+  document.querySelector('.nav').classList.toggle('open', open)
+  if (open) document.querySelector('.nav a').focus()
+}
+
+document.querySelectorAll('[data-icon]').forEach(el => el.innerHTML = icon(el.dataset.icon))
+if (!/Mac|iPhone|iPad/.test(navigator.platform)) document.querySelector('.search-trigger kbd').textContent = 'Ctrl K'
+try { setTheme(localStorage.getItem('mono-theme')) } catch { setTheme('light') }
+theme.onclick = () => {
+  setTheme(document.documentElement.dataset.monoTheme === 'dark' ? 'light' : 'dark')
+  try { localStorage.setItem('mono-theme', document.documentElement.dataset.monoTheme) } catch { /* storage disabled */ }
+  if (location.hash === '#tokens') main.innerHTML = tokens()
+}
+
+document.querySelector('.search-trigger').onclick = openSearch
+dialog.querySelector('button').onclick = () => dialog.close()
+dialog.onclick = e => {
+  if (e.target === dialog || e.target.closest('a')) dialog.close()
+}
+query.oninput = search
+dialog.onkeydown = e => {
+  if (e.isComposing || e.keyCode === 229) return
+  const links = [...results.querySelectorAll('a')]
+  const index = links.indexOf(document.activeElement)
+  if (e.key === 'Enter' && e.target === query) links[0]?.click()
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault()
+    const next = e.key === 'ArrowDown' ? index + 1 : index - 1
+    const target = links[next] || query
+    target.focus()
+  }
+}
+document.addEventListener('keydown', e => {
+  if (e.isComposing || e.keyCode === 229) return
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault()
+    if (!dialog.open) openSearch()
+  }
+  if (e.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
+    toggleMenu(false)
+    menu.focus()
+  }
+})
+
+document.addEventListener('focusin', e => {
+  if (menu.getAttribute('aria-expanded') === 'true' && !e.target.closest('.masthead')) toggleMenu(false)
+})
+
+document.addEventListener('click', e => {
+  const button = e.target.closest('button')
+  const link = e.target.closest('a')
+  if (button === menu) toggleMenu(menu.getAttribute('aria-expanded') !== 'true')
+  else if (menu.getAttribute('aria-expanded') === 'true') toggleMenu(false)
+  if (link?.hash && link.hash === location.hash && !e.defaultPrevented) route()
+  if (!button) return
+  if (button.hasAttribute('data-copy')) copy(button)
+  if (button.dataset.group) { group = button.dataset.group; showGallery() }
+  if (button.dataset.view) { layout = button.dataset.view; showGallery() }
+})
+
+main.addEventListener('submit', e => {
+  e.preventDefault()
+  notify('フォームの入力例です。送信は行いません。')
+})
+
+window.addEventListener('hashchange', route)
+route()

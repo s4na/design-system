@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 480 328" fill="none">
+  <defs>
+    <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse">
+      <circle cx="8" cy="8" r=".85" fill="#bcbcbc"/>
+    </pattern>
+    <pattern id="lines" width="5" height="4" patternUnits="userSpaceOnUse" patternTransform="skewX(-30)">
+      <path d="M1 0v4" stroke="#111" stroke-width="1.6"/>
+    </pattern>
+    <path id="plate" d="M226 32q14-7 28 0l140 70q14 7 0 14l-140 70q-14 7-28 0L86 116q-14-7 0-14z"/>
+    <path id="edge" d="M79 109v5q0 4 7 7l140 70q14 7 28 0l140-70q7-3 7-7v-5"/>
+    <path id="cross" d="M-5 0H5M0-5V5"/>
+    <radialGradient id="fade" r=".64">
+      <stop offset=".55" stop-color="white"/>
+      <stop offset="1" stop-color="white" stop-opacity="0"/>
+    </radialGradient>
+    <mask id="field"><rect width="480" height="328" fill="url(#fade)"/></mask>
+  </defs>
+  <rect width="480" height="328" fill="url(#dots)" mask="url(#field)"/>
+  <g stroke="#8b8b8b" stroke-width="1.2">
+    <use xlink:href="#cross" x="56" y="56"/><use xlink:href="#cross" x="424" y="56"/>
+    <use xlink:href="#cross" x="56" y="264"/><use xlink:href="#cross" x="424" y="264"/>
+  </g>
+  <g stroke="#111" stroke-width="1.5" stroke-linejoin="round">
+    <g transform="translate(0,104)">
+      <use xlink:href="#edge" fill="#111"/>
+      <use xlink:href="#plate" fill="white"/>
+    </g>
+    <g transform="translate(0,52)">
+      <use xlink:href="#edge" fill="white"/>
+      <use xlink:href="#plate" fill="white"/>
+      <use xlink:href="#plate" fill="url(#lines)"/>
+    </g>
+    <path d="M79 115v45m322-45v45M79 167v45m322-45v45M240 195v45m0 6v45" stroke-width="1" stroke-dasharray="3 4"/>
+    <use xlink:href="#edge" fill="#111"/>
+    <use xlink:href="#plate" fill="#111"/>
+  </g>
+  <g transform="matrix(2.6 1.3 -2.6 1.3 229.6 67.4)">
+    <path fill="white" d="M0 26 8 2h8L8 26zm10 0 8-24h8l-8 24zm10 0 8-24h8l-8 24z"/>
+  </g>
+</svg>

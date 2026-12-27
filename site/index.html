@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ja" data-mono-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Mono Design System</title>
+  <meta name="description" content="白と黒を基調にした、依存ゼロのデザインシステム。CSS 1ファイルで使えるコンポーネントとデザイントークン。">
+  <link rel="icon" type="image/svg+xml" href="./mark.svg">
+  <link rel="stylesheet" href="./mono.css">
+  <link rel="stylesheet" href="./site.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap bar">
+      <a class="brand" href="#home" aria-label="Mono ホーム">
+        <svg aria-hidden="true" width="33" height="26" viewBox="0 0 36 28">
+          <path fill="currentColor" d="M0 26 8 2h8L8 26zm10 0 8-24h8l-8 24zm10 0 8-24h8l-8 24z"/>
+        </svg>
+        Mono
+      </a>
+      <nav class="nav" aria-label="メイン" id="nav">
+        <a href="#components">Components</a>
+        <a href="#tokens">Tokens</a>
+        <a href="#guide">Guide</a>
+      </nav>
+      <div class="actions">
+        <button class="search-trigger" aria-label="検索" aria-haspopup="dialog">
+          <span data-icon="search"></span>
+          <span>検索...</span>
+          <kbd>⌘ K</kbd>
+        </button>
+        <a class="tool" href="https://github.com/s4na/design-system" aria-label="GitHub" title="GitHub">
+          <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 .5a11.8 11.8 0 0 0-3.73 23c.59.1.8-.25.8-.57v-2.2c-3.29.7-3.98-1.4-3.98-1.4-.53-1.35-1.31-1.71-1.31-1.71-1.08-.73.08-.71.08-.71 1.2.08 1.82 1.21 1.82 1.21 1.06 1.81 2.78 1.29 3.46.99.11-.76.42-1.29.75-1.58-2.63-.3-5.39-1.31-5.39-5.84 0-1.29.46-2.35 1.22-3.18-.12-.3-.53-1.5.12-3.14 0 0 1-.32 3.25 1.21a11.23 11.23 0 0 1 5.92 0c2.25-1.53 3.24-1.21 3.24-1.21.65 1.64.24 2.84.12 3.14a4.55 4.55 0 0 1 1.22 3.18c0 4.54-2.77 5.53-5.4 5.83.43.37.8 1.09.8 2.19v3.22c0 .32.21.68.81.57A11.8 11.8 0 0 0 12 .5Z"/>
+          </svg>
+        </a>
+        <button class="tool" data-theme-toggle aria-label="テーマを切り替える"></button>
+        <button class="tool menu" aria-label="メニュー" aria-expanded="false" aria-controls="nav" data-icon="menu"></button>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <noscript>カタログの閲覧には JavaScript を有効にしてください。<a href="./mono.css" download>mono.css をダウンロード</a>すると、JavaScript なしで部品を使えます。</noscript>
+  </main>
+  <footer>
+    <div class="wrap">
+      <span>Mono v1.0.0</span>
+      <a href="https://github.com/s4na/design-system/blob/main/LICENSE">MIT License</a>
+      <a href="https://github.com/s4na/design-system">GitHub <span data-icon="diagonal"></span></a>
+    </div>
+  </footer>
+  <dialog aria-label="サイト内検索">
+    <div class="query">
+      <span data-icon="search"></span>
+      <input type="search" aria-label="検索キーワード" placeholder="名前や用途で検索" autofocus>
+      <button class="tool" data-icon="close" aria-label="閉じる"></button>
+    </div>
+    <div class="results"></div>
+  </dialog>
+  <div class="notice" role="status"></div>
+</body>
+</html>
