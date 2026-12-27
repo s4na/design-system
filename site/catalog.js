@@ -193,7 +193,7 @@ export const parts = [
 </div>`,
     }),
   part('table', 'Table', 'テーブル・表', '表示',
-    '同じ構造のデータを行と列で比較します。見出しとセルの対応は scope で指定します。', {
+    '見出しとセルの対応は scope で指定します。列が多いときは mono-table-scroll で囲むと、表の中だけを横にスクロールできます。表の最小幅は --mono-table-min で調整できます。', {
       基本: `<table class="mono-table" aria-label="ファイル">
   <thead>
     <tr><th scope="col">Name</th><th scope="col">Type</th></tr>
@@ -203,6 +203,22 @@ export const parts = [
     <tr><td>Photo</td><td>JPG</td></tr>
   </tbody>
 </table>`,
+      横スクロール: `<div class="mono-table-scroll" role="region" aria-label="ファイル一覧" tabindex="0">
+  <table class="mono-table">
+    <thead>
+      <tr>
+        <th scope="col">ファイル名</th>
+        <th scope="col">形式</th>
+        <th scope="col">容量</th>
+        <th scope="col">更新日</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>Header</td><td>SVG</td><td>12 KB</td><td>2026-12-18</td></tr>
+      <tr><td>Cover</td><td>PNG</td><td>360 KB</td><td>2026-12-21</td></tr>
+    </tbody>
+  </table>
+</div>`,
     }),
   part('kbd', 'Kbd', 'キー表示', '表示',
     'キーボードの操作方法を示します。ショートカットの割り当てはアプリ側で実装します。', {
@@ -225,7 +241,7 @@ export const parts = [
 </div>`,
     }),
   part('stack', 'Stack', 'レイアウト・整列', '表示',
-    '要素を等間隔で縦に並べます。横に並べる場合は mono-row を使うと、幅に合わせて折り返します。', {
+    '縦に並べるには mono-stack、横に並べるには mono-row を使います。mono-row--fill を加えると、要素を等幅に広げ、横に収まらないときは縦に並べます。折り返す基準は --mono-item-min で調整できます。', {
       縦: `<div class="mono-stack">
   <button class="mono-button" type="button">Save</button>
   <button class="mono-button mono-button--outline" type="button">Cancel</button>
@@ -233,6 +249,10 @@ export const parts = [
       横: `<div class="mono-row">
   <button class="mono-button" type="button">Save</button>
   <button class="mono-button mono-button--outline" type="button">Cancel</button>
+</div>`,
+      幅に合わせる: `<div class="mono-row mono-row--fill">
+  <button class="mono-button" type="button">変更を保存</button>
+  <button class="mono-button mono-button--outline" type="button">キャンセル</button>
 </div>`,
     }),
   part('grid', 'Grid', 'レイアウト・グリッド', '表示',
@@ -243,7 +263,7 @@ export const parts = [
 </div>`,
     }),
   part('description', 'Description List', '項目と値の一覧', '表示',
-    '項目名とその値を対にして並べます。プロフィールや設定内容の確認に使えます。', {
+    '項目名と値を対にして並べます。一覧の幅が 20rem 以下になると、項目名の下に値を表示します。', {
       基本: `<dl class="mono-description">
   <dt>Plan</dt>
   <dd>Standard</dd>

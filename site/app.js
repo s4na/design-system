@@ -1,6 +1,6 @@
 import { groups, parts } from './catalog.js'
 import { icon } from './icons.js'
-import { codeBlock, download, guide, tokens } from './docs.js'
+import { codeBlock, download, guide, tokens, widthOption } from './docs.js'
 
 const main = document.querySelector('main')
 const menu = document.querySelector('.menu')
@@ -31,6 +31,9 @@ function home() {
       <div class="filters" role="group" aria-label="カテゴリー">
         ${groups.map(label => `<button data-group="${label}">${label}</button>`).join('')}
       </div>
+      <select class="category" aria-label="カテゴリー">
+        ${groups.map(label => `<option value="${label}">${label === groups[0] ? 'すべてのカテゴリー' : label}</option>`).join('')}
+      </select>
       <div class="views" role="group" aria-label="表示形式">
         <button class="tool" aria-label="グリッド表示" data-view="grid">${icon('grid', 17)}</button>
         <button class="tool" aria-label="リスト表示" data-view="list">${icon('list', 17)}</button>
@@ -38,6 +41,10 @@ function home() {
     </div>
     <div id="gallery"></div>
   </section>`
+  main.querySelector('.category').onchange = e => {
+    group = e.target.value
+    showGallery()
+  }
   showGallery()
 }
 
@@ -45,6 +52,7 @@ function showGallery() {
   const gallery = main.querySelector('#gallery')
   const visible = parts.filter(p => group === groups[0] || p.group === group)
   main.querySelector('.controls h2 span').textContent = visible.length
+  main.querySelector('.category').value = group
   main.querySelectorAll('[data-group]').forEach(b => b.setAttribute('aria-pressed', b.dataset.group === group))
   main.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === layout))
   gallery.className = layout
@@ -63,6 +71,7 @@ function detail(part) {
     ${variants.length > 1 ? `<div class="filters" role="group" aria-label="バリエーション">
       ${variants.map(v => `<button data-variant="${v}">${v}</button>`).join('')}
     </div>` : ''}
+    ${['grid', 'stack', 'table', 'description'].includes(part.id) ? widthOption : ''}
     <div class="demo" id="preview"></div>
     ${codeBlock('', 'HTML', 'source')}
     <p class="tip"><a href="#guide">導入ガイド</a>に沿って mono.css を読み込んでから、HTML を貼り付けてください。</p>
@@ -165,6 +174,8 @@ function toggleMenu(open) {
   document.querySelector('.nav').classList.toggle('open', open)
   if (open) document.querySelector('.nav a').focus()
 }
+
+matchMedia('(max-width: 760px)').addEventListener('change', () => toggleMenu(false))
 
 document.querySelectorAll('[data-icon]').forEach(el => el.innerHTML = icon(el.dataset.icon))
 if (!/Mac|iPhone|iPad/.test(navigator.platform)) document.querySelector('.search-trigger kbd').textContent = 'Ctrl K'
