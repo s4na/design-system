@@ -1,3 +1,4 @@
+import { showOverlay } from './overlay.js'
 import { codeBlock } from './docs.js'
 import { icon } from './icons.js'
 import { savePattern, standaloneHTML } from './downloads.js'
@@ -35,8 +36,8 @@ export const patterns = [
   },
   {
     id: 'board', name: 'Board', label: 'カンバン・タスク管理',
-    info: 'タスクを追加し、担当者や進捗を変更できます。カードを開くと、ドラッグせずに移動できます。',
-    parts: ['container', 'board', 'badge', 'select', 'input'],
+    info: 'ボードと一覧を切り替えても、絞り込みはそのままです。検索結果の完了件数と締切を確認し、タスクを開いて担当者や進捗を変更できます。',
+    parts: ['board', 'view-tabs', 'completion', 'status', 'deadline', 'metadata', 'select', 'input'],
   },
   {
     id: 'files', name: 'Files', label: 'ファイル管理',
@@ -105,7 +106,7 @@ function setupPreview(screens) {
   const start = screens.querySelector('.start-preview')
   start.onclick = () => {
     panel.inert = false
-    panel.showModal()
+    showOverlay(panel)
   }
   panel.querySelector('.close-preview').onclick = () => panel.close()
   panel.onclose = () => { if (!panel.open) panel.inert = true }

@@ -65,6 +65,43 @@ function smoke(exampleControl) {
         const visible = controls.some(el => el.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
         expect(document.body.innerText.trim() && visible,
           `Missing visible content or ${exampleControl}`)
+        if (location.pathname.endsWith('/settings.html')) {
+          const input = document.querySelector('#display-name')
+          document.querySelector('#edit').click()
+          const name = 'X'.repeat(64) + ' ' + 'Y'.repeat(64)
+          expect(!input.hasAttribute('maxlength') || input.maxLength >= name.length, 'Long display name truncated')
+          input.value = name
+          input.form.requestSubmit()
+          const saved = document.querySelector('#name')
+          expect(saved.textContent === name, 'Display name changed on save')
+          checkWidth(saved.parentElement)
+          checkWidth(document.querySelector('.account').parentElement)
+          checkWidth()
+        }
+        if (location.pathname.endsWith('/board.html')) {
+          const progress = document.querySelector('#completion progress')
+          const search = document.querySelector('#search')
+          function filter(text) {
+            search.value = text
+            search.dispatchEvent(new Event('input'))
+          }
+          expect(progress.value === 2 && progress.max === 7, 'Initial board totals')
+          filter('XX')
+          document.querySelector('#views [value="list"]').click()
+          const tasks = document.querySelectorAll('.task-list .mono-task')
+          expect(tasks.length === 3 && progress.value === 1 && progress.max === 3, 'Lost filters on view change')
+          checkWidth()
+          tasks[0].click()
+          document.querySelector('#stage').value = '完了'
+          document.querySelector('#deadline').value = '2026-06-12'
+          document.querySelector('dialog form').requestSubmit()
+          document.querySelector('#views [value="board"]').click()
+          expect(progress.value === 2 && progress.max === 3 && document.querySelector('.mono-board time[datetime="2026-06-12"]'),
+            'Board did not reflect the edit')
+          filter('no matches')
+          expect(progress.hidden && document.querySelector('#completion strong').textContent === '0件', 'Empty progress')
+          checkWidth()
+        }
         if (location.pathname.endsWith('/library.html')) {
           const items = document.querySelector('#items')
           const detail = document.querySelector('#detail')

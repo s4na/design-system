@@ -1,5 +1,5 @@
 /*!
-Mono v1.3.0 · https://github.com/s4na/design-system
+Mono v1.4.0 · https://github.com/s4na/design-system
 MIT License
 
 Copyright (c) 2026 s4na
@@ -207,7 +207,9 @@ SOFTWARE.
 
 /* @part input */
 .mono-input {
+  box-sizing: border-box;
   display: block;
+  max-inline-size: 100%;
   min-inline-size: 0;
   inline-size: 100%;
   min-block-size: var(--mono-control);
@@ -223,6 +225,8 @@ textarea.mono-input { resize: vertical; min-block-size: 5rem; }
 .mono-input[aria-invalid="true"] { border-color: var(--mono-error); }
 .mono-input:disabled { opacity: .5; cursor: not-allowed; }
 @media (pointer: coarse) {
+  /* iOS adds intrinsic padding outside the field. Keep the native picker on tap. */
+  .mono-input:is([type="date"], [type="time"], [type="datetime-local"]) { appearance: none; }
   .mono-input { min-block-size: max(44px, var(--mono-control)); font-size: max(16px, var(--mono-base)); }
 }
 
@@ -1794,3 +1798,147 @@ button.mono-event:hover { background: var(--mono-subtle); }
   .mono-tag-field :is(input, button, [role="option"]) { min-block-size: 44px; }
   .mono-tag-field input { font-size: max(16px, var(--mono-base)); }
 }
+
+/* @part completion */
+.mono-completion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--mono-space-2);
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+.mono-completion > strong {
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+}
+.mono-completion > progress { flex: 0 0 100%; min-inline-size: 0; }
+
+/* @part view-tabs */
+.mono-view-tabs {
+  display: flex;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow-x: auto;
+  scroll-padding-inline: 40%;
+  border-block-end: 1px solid var(--mono-border);
+}
+.mono-view-tabs > :is(label, button[role="tab"]) {
+  box-sizing: border-box;
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--mono-space-2);
+  min-block-size: var(--mono-control);
+  padding: var(--mono-space-2) var(--mono-space-3);
+  border: 0;
+  border-block-end: 2px solid transparent;
+  background: transparent;
+  color: var(--mono-muted);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.mono-view-tabs > label > input[type="radio"] {
+  /* Focus the middle of a wide tab. The entire label remains clickable. */
+  position: absolute;
+  inset: 0;
+  inline-size: min(100%, max(44px, var(--mono-control)));
+  block-size: 100%;
+  margin: 0 auto;
+  opacity: 0;
+  cursor: inherit;
+}
+.mono-view-tabs > :is(label, button[role="tab"]) > small {
+  padding-inline: var(--mono-space-2);
+  border-radius: var(--mono-pill);
+  background: var(--mono-subtle);
+  font-size: var(--mono-xs);
+  font-variant-numeric: tabular-nums;
+}
+.mono-view-tabs > :is(label:has(:checked), button[role="tab"][aria-selected="true"]) {
+  color: var(--mono-fg);
+  border-block-end-color: currentColor;
+  font-weight: 600;
+}
+.mono-view-tabs > :is(label:has(:focus-visible), button[role="tab"]:focus-visible) {
+  outline: 2px solid var(--mono-fg);
+  outline-offset: -3px;
+}
+.mono-view-tabs > :is(label:has(:disabled), button[role="tab"]:disabled) {
+  opacity: .5;
+  cursor: not-allowed;
+}
+@media (hover: hover) {
+  .mono-view-tabs > :is(label:has(:enabled), button[role="tab"]:enabled):hover { color: var(--mono-fg); }
+}
+@media (pointer: coarse) {
+  .mono-view-tabs > :is(label, button[role="tab"]) { min-block-size: max(44px, var(--mono-control)); }
+}
+
+/* @part status */
+.mono-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mono-space-2);
+  font-size: var(--mono-xs);
+}
+.mono-status::before {
+  content: "";
+  box-sizing: border-box;
+  flex: none;
+  inline-size: 1em;
+  block-size: 1em;
+  border: .125em solid currentColor;
+  border-radius: 50%;
+}
+.mono-status--active::before { border-inline-start-width: .5em; }
+.mono-status--done::before { border-width: .5em; }
+
+/* @part deadline */
+.mono-deadline {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mono-space-2);
+  color: var(--mono-muted);
+  font-size: var(--mono-xs);
+  font-variant-numeric: tabular-nums;
+}
+.mono-deadline::before {
+  content: "";
+  box-sizing: border-box;
+  flex: none;
+  inline-size: 1em;
+  block-size: 1em;
+  border: 1px solid currentColor;
+  border-block-start-width: .25em;
+  border-radius: .15em;
+}
+.mono-deadline--today { color: var(--mono-fg); font-weight: 600; }
+.mono-deadline--overdue {
+  color: var(--mono-fg);
+  font-weight: 600;
+  padding: var(--mono-space-1) var(--mono-space-2);
+  border-radius: var(--mono-radius-sm);
+  background: var(--mono-subtle);
+}
+
+/* @part metadata */
+.mono-metadata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mono-space-2) var(--mono-space-4);
+  margin: 0;
+  font-size: var(--mono-xs);
+}
+.mono-metadata > div {
+  display: flex;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--mono-space-1) var(--mono-space-2);
+}
+.mono-metadata > div > dt { color: var(--mono-muted); }
+.mono-metadata > div > dd { margin: 0; min-inline-size: 0; overflow-wrap: anywhere; }

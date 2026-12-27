@@ -2,7 +2,7 @@
 
 [カタログ](https://s4na.github.io/design-system/) · [導入ガイド](https://s4na.github.io/design-system/#guide) · [デザイントークン](https://s4na.github.io/design-system/#tokens) · [CSS を選ぶ](https://s4na.github.io/design-system/#customize) · [全体版 CSS](https://s4na.github.io/design-system/mono.css)
 
-Mono は白と黒を基調にしたレスポンシブなデザインシステムです。ボタンやフォームからチャットの入力欄、コマンドパレットまで、78 種類の部品を収録しています。HTML から CSS を 1 ファイル読み込むだけで使えます。JavaScript、外部フォント、パッケージのインストール、ビルドは不要です。
+Mono は白と黒を基調にしたレスポンシブなデザインシステムです。ボタンやフォームからチャットの入力欄、コマンドパレットまで、83 種類の部品を収録しています。HTML から CSS を 1 ファイル読み込むだけで使えます。JavaScript、外部フォント、パッケージのインストール、ビルドは不要です。
 
 ## 9 つの画面例を試す
 
@@ -14,7 +14,7 @@ Mono は白と黒を基調にしたレスポンシブなデザインシステム
 | [カレンダー](https://s4na.github.io/design-system/#patterns/calendar) | キーボードやタップで日付を選び、予定を追加、変更、削除できます。 |
 | [フォーム](https://s4na.github.io/design-system/#patterns/setup) | 入力と確認を行き来し、プロジェクトの設定を JSON ファイルに保存できます。 |
 | [受信トレイ](https://s4na.github.io/design-system/#patterns/inbox) | 未読の通知だけを表示し、詳細を開いて既読と未読を切り替えます。スマートフォンでは一覧と詳細を別々に表示します。 |
-| [カンバン](https://s4na.github.io/design-system/#patterns/board) | タスクを追加し、担当者を変更します。ドラッグでカードを移動できるほか、編集画面からも進捗を変更できます。 |
+| [カンバン](https://s4na.github.io/design-system/#patterns/board) | ボードと一覧を切り替え、担当者やタスク名で絞り込めます。締切を設定したり、カードの移動や編集で進捗を更新したりできます。 |
 | [ファイル管理](https://s4na.github.io/design-system/#patterns/files) | ファイルを選択して検索や並べ替えを試せます。画面内で `⌘ K` または `Ctrl K` を押すと操作を検索できます。ファイルの内容は読み取りません。 |
 | [設定](https://s4na.github.io/design-system/#patterns/settings) | プロフィールの編集や入力エラーの表示、通知のオン・オフを試せます。実際の通知は届きません。 |
 
@@ -58,6 +58,8 @@ PC では画面例の中をクリックするか Tab キーで中に移動する
 ## 必要な部品だけを使う
 
 [CSS を選ぶ](https://s4na.github.io/design-system/#customize)で使う部品にチェックを入れると、ファイルサイズと生成コマンドが表示されます。「CSS を保存」で `mono.custom.css` を取得できます。「URL をコピー」で同じ選択を共有できます。1 種類だけなら部品の詳細ページから「この部品の CSS」で保存できます。
+
+[タスク一覧に使う 5 部品](https://s4na.github.io/design-system/#customize?parts=completion,view-tabs,status,deadline,metadata)を選んだ状態から、不要な部品のチェックを外して保存できます。例えば、[件数付き進捗](https://s4na.github.io/design-system/#component/completion)だけを使う場合は、`css/completion.css` にバーのスタイルも含まれます。件数の集計や締切の判定はアプリ側で行います。
 
 1 部品だけなら、直接読み込むこともできます。次の例ではボタン用の CSS だけを取得します。ファイル名には部品 ID を使います。
 

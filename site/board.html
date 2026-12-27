@@ -8,20 +8,43 @@
   <style>
     body { margin: 0; background: var(--mono-bg); }
     main { padding-block: clamp(1rem, 4vw, 2rem); }
-    main > header { margin-bottom: var(--mono-space-4); }
+    main > header, .controls { margin-bottom: var(--mono-space-4); }
     h1.mono-heading { font-size: var(--mono-xl); margin-inline-end: auto; }
     .mono-input-icon { min-width: 0; }
-    .mono-task .mono-row { gap: var(--mono-space-2); }
+    .controls { justify-content: space-between; }
+    #completion { max-width: 17rem; font-size: var(--mono-xs); gap: var(--mono-space-1); }
+    .mono-lane header .mono-status { font-size: var(--mono-sm); font-weight: 600; }
+    .mono-task { min-inline-size: 0; }
+    .mono-task .mono-row {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: var(--mono-space-2);
+    }
     .mono-task small:last-child { margin-inline-start: auto; font-family: var(--mono-code); }
-    .mono-lane header i { border-radius: 50%; width: 0.7rem; height: 0.7rem; border: 1px solid; }
-    .mono-lane:nth-child(2) i { background: linear-gradient(to right, currentColor 50%, transparent 50%); }
-    .mono-lane:nth-child(3) i { background: currentColor; }
+    .mono-deadline { justify-self: start; }
+    .task-list { display: grid; gap: var(--mono-space-2); }
+    .task-list .mono-task {
+      grid-template-columns: minmax(0, 1fr) 10rem 5rem 11rem;
+      align-items: center;
+      column-gap: var(--mono-space-5);
+    }
+    .task-list .mono-deadline { justify-self: end; }
     .mono-dialog .mono-row { justify-content: end; }
+    body:has(dialog[open]) { overflow: hidden; }
+    [hidden] { display: none !important; }
     #hint { font-size: var(--mono-xs); }
+    #heading:focus { outline: none; }
+    @media (max-width: 45rem) {
+      .task-list .mono-task { grid-template-columns: auto 1fr; gap: var(--mono-space-2); }
+      .task-list .mono-task > :is(strong, .mono-row) { grid-column: 1 / -1; }
+    }
     @media (max-width: 37rem) {
       h1.mono-heading { font-size: var(--mono-lg); }
       .mono-input-icon { width: 100%; order: 1; }
-      .mono-board { grid-template-columns: 1fr; }
+      #views { width: 100%; }
+      #views label { flex: 1; justify-content: center; }
+      #completion { max-width: none; }
+      .mono-board { grid-template-columns: minmax(0, 1fr); }
     }
   </style>
 </head>
@@ -42,15 +65,37 @@
         タスクを追加
       </button>
     </header>
-    <div class="mono-board"></div>
-    <p class="mono-muted" id="hint">カードを選ぶと内容や進捗を変更できます。再読み込みすると元に戻ります。</p>
+    <div class="mono-row controls">
+      <div id="views" class="mono-view-tabs" role="radiogroup" aria-label="タスクの表示形式">
+        <label>
+          <input type="radio" name="view" value="board" checked>
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+            <path d="M3 4h7v16H3zM14 4h7v10h-7z"/>
+          </svg>
+          ボード
+        </label>
+        <label>
+          <input type="radio" name="view" value="list">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M3 5h2m4 0h12M3 12h2m4 0h12M3 19h2m4 0h12"/>
+          </svg>
+          一覧
+        </label>
+      </div>
+      <div id="completion" class="mono-completion">
+        <span id="scope"></span>
+        <strong></strong>
+        <progress class="mono-progress" aria-labelledby="scope"></progress>
+      </div>
+    </div>
+    <div class="mono-board" id="tasks"></div>
+    <p class="mono-muted" id="hint">タスクを選ぶと内容や進捗、締切を変更できます。再読み込みすると元に戻ります。</p>
   </main>
 
   <template id="lane">
     <section class="mono-lane">
       <header>
-        <i aria-hidden="true"></i>
-        <strong></strong>
+        <strong class="mono-status"></strong>
         <span class="mono-badge mono-badge--outline"></span>
         <button class="mono-button mono-button--icon mono-button--small mono-button--ghost" type="button" aria-haspopup="dialog">
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -67,12 +112,18 @@
         <span class="mono-avatar" aria-hidden="true"></span>
         <small></small><small></small>
       </span>
+      <span class="mono-status"></span>
+      <time class="mono-deadline"></time>
     </button>
   </template>
 
   <dialog class="mono-dialog mono-dialog--sheet" aria-labelledby="heading">
     <form class="mono-stack" method="dialog">
-      <h2 id="heading" class="mono-heading"></h2>
+      <h2 id="heading" class="mono-heading" tabindex="-1"></h2>
+      <dl class="mono-metadata" id="metadata">
+        <div><dt>タスク番号</dt><dd id="number"></dd></div>
+        <div><dt>更新日</dt><dd><time id="updated"></time></dd></div>
+      </dl>
       <label class="mono-field">
         <span class="mono-label">タスク名</span>
         <input id="title" class="mono-input" maxlength="80" required autofocus>
@@ -85,6 +136,10 @@
         <span class="mono-label">進捗</span>
         <select class="mono-input" id="stage"></select>
       </label>
+      <label class="mono-field">
+        <span class="mono-label">締切（任意）</span>
+        <input class="mono-input" type="date" id="deadline" min="0001-01-01" max="9999-12-31">
+      </label>
       <div class="mono-row">
         <button class="mono-button mono-button--outline" type="button" id="cancel">キャンセル</button>
         <button class="mono-button" type="submit">保存する</button>
@@ -94,24 +149,31 @@
   <div class="mono-toast mono-toast--floating" role="status"></div>
 
   <script>
+    const $ = id => document.getElementById(id)
+    // Offset the user's local calendar date without shifting it across time zones.
+    function localDay(offset = 0) {
+      const now = new Date()
+      const day = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate() + offset)
+      return new Date(day).toISOString().slice(0, 10)
+    }
+
     const stages = ['未着手', '進行中', '完了']
-    const people = { '佐藤 美咲': 'sphere', '青木 結衣': 'check', '高橋 蓮': 'stripe' }
+    const people = { 'XX XX': 'sphere', 'YY YY': 'check', 'ZZ ZZ': 'stripe' }
     const tasks = [
-      { title: '写真の使用許可を確認', owner: '青木 結衣', stage: '未着手' },
-      { title: '目次のレイアウトを作成', owner: '佐藤 美咲', stage: '未着手' },
-      { title: '特集記事の初稿を執筆', owner: '高橋 蓮', stage: '進行中' },
-      { title: '創刊号の表紙を調整', owner: '佐藤 美咲', stage: '進行中' },
-      { title: 'インタビューの校正', owner: '青木 結衣', stage: '進行中' },
-      { title: '撮影ガイドを共有', owner: '高橋 蓮', stage: '完了' },
-      { title: '見出しの書体を決定', owner: '佐藤 美咲', stage: '完了' },
-    ]
-    const board = document.querySelector('.mono-board')
-    const search = document.querySelector('#search')
+      { title: '写真の使用許可を確認', owner: 'YY YY', stage: '未着手', deadline: localDay(2) },
+      { title: '目次のレイアウトを作成', owner: 'XX XX', stage: '未着手', deadline: localDay(5) },
+      { title: '特集記事の初稿を執筆', owner: 'ZZ ZZ', stage: '進行中', deadline: localDay() },
+      { title: '創刊号の表紙を調整', owner: 'XX XX', stage: '進行中', deadline: localDay(-1) },
+      { title: 'インタビューの校正', owner: 'YY YY', stage: '進行中', deadline: localDay(1) },
+      { title: '撮影ガイドを共有', owner: 'ZZ ZZ', stage: '完了', deadline: localDay(-2) },
+      { title: '見出しの書体を決定', owner: 'XX XX', stage: '完了', deadline: '' },
+    ].map(item => ({ ...item, updated: localDay(-2) }))
+    const board = $('tasks'), search = $('search'), views = $('views')
+    const completion = $('completion'), progress = completion.querySelector('progress')
     const dialog = document.querySelector('dialog')
-    const title = document.querySelector('#title')
-    const owner = document.querySelector('#owner')
-    const stage = document.querySelector('#stage')
+    const title = $('title'), owner = $('owner'), stage = $('stage'), deadline = $('deadline')
     const toast = document.querySelector('.mono-toast')
+    const number = item => '#' + (101 + tasks.indexOf(item))
     let editing, dragged, timer
 
     Object.keys(people).forEach(name => owner.add(new Option(name)))
@@ -119,25 +181,41 @@
 
     function edit(item, column) {
       editing = item
-      document.querySelector('#heading').textContent = item ? 'タスクを編集' : 'タスクを追加'
+      $('heading').textContent = item ? 'タスクを編集' : 'タスクを追加'
+      $('metadata').hidden = !item
+      if (item) {
+        $('number').textContent = number(item)
+        $('updated').dateTime = item.updated
+        $('updated').textContent = item.updated.replaceAll('-', '/')
+      }
+      // On a phone, let the user change just the status or date without opening the keyboard.
+      title.autofocus = !item || !matchMedia('(pointer: coarse)').matches
+      $('heading').autofocus = !title.autofocus
       title.value = item?.title || ''
       title.setCustomValidity('')
       owner.value = item?.owner || owner.options[0].value
       stage.value = column
+      deadline.value = item?.deadline || ''
       dialog.showModal()
+    }
+
+    function matches(item, query) {
+      return (item.title + ' ' + item.owner).toLowerCase().includes(query)
     }
 
     function save(item) {
       if (!tasks.includes(item)) tasks.push(item)
-      search.value = ''
+      item.updated = localDay()
+      const reset = !matches(item, search.value.trim().toLowerCase())
+      if (reset) search.value = ''
       render(item)
-      toast.textContent = '「' + item.stage + '」に保存しました'
+      toast.textContent = '「' + item.stage + '」に保存しました' + (reset ? '。検索を解除しました' : '')
       clearTimeout(timer)
       timer = setTimeout(() => { toast.textContent = '' }, 2200)
     }
 
-    document.querySelector('#add').onclick = () => edit(null, stages[0])
-    document.querySelector('#cancel').onclick = () => dialog.close()
+    $('add').onclick = () => edit(null, stages[0])
+    $('cancel').onclick = () => dialog.close()
     title.oninput = () => title.setCustomValidity('')
     dialog.querySelector('form').onsubmit = event => {
       event.preventDefault()
@@ -147,64 +225,136 @@
         return
       }
       dialog.close()
-      save(Object.assign(editing || {}, { title: title.value.trim(), owner: owner.value, stage: stage.value }))
+      save(Object.assign(editing || {}, {
+        title: title.value.trim(), owner: owner.value, stage: stage.value, deadline: deadline.value
+      }))
+    }
+
+    function setStatus(element, value) {
+      element.textContent = value
+      element.classList.toggle('mono-status--active', value === '進行中')
+      element.classList.toggle('mono-status--done', value === '完了')
+    }
+
+    function setDeadline(time, item) {
+      if (!item.deadline) return time.remove()
+      const today = localDay()
+      const due = item.deadline
+      const date = (due.slice(0, 4) === today.slice(0, 4) ? due.slice(5) : due).replaceAll('-', '/')
+      time.dateTime = due
+      time.textContent = '締切 ' + date
+      if (item.stage === '完了') return
+      if (due === today) {
+        time.classList.add('mono-deadline--today')
+        time.textContent = '本日締切'
+      } else if (due < today) {
+        time.classList.add('mono-deadline--overdue')
+        time.textContent = '期限超過 ' + date
+      }
+    }
+
+    function showCompletion(items, filtered) {
+      const total = items.length
+      const done = items.filter(item => item.stage === '完了').length
+      $('scope').textContent = filtered ? '検索結果の完了件数' : 'すべてのタスクの完了件数'
+      const count = completion.querySelector('strong')
+      count.textContent = total ? done + ' / ' + total : '0件'
+      count.setAttribute('aria-hidden', total > 0)
+      progress.hidden = !total
+      if (!total) return
+      progress.max = total
+      progress.value = done
+      progress.setAttribute('aria-valuetext', total + '件中' + done + '件完了')
+    }
+
+    function taskCard(item, list) {
+      const card = $('task').content.firstElementChild.cloneNode(true)
+      card.querySelector('strong').textContent = item.title
+      card.querySelector('.mono-avatar').classList.add('mono-avatar--' + people[item.owner])
+      card.querySelector('small').textContent = item.owner
+      card.querySelector('small:last-child').textContent = number(item)
+      card.onclick = () => edit(item, item.stage)
+      setDeadline(card.querySelector('time'), item)
+      const status = card.querySelector('.mono-status')
+      if (list) {
+        card.draggable = false
+        setStatus(status, item.stage)
+      } else {
+        status.remove()
+        card.ondragstart = event => {
+          dragged = item
+          event.dataTransfer.setData('text/plain', item.title)
+          event.dataTransfer.effectAllowed = 'move'
+        }
+        card.ondragend = clearDrag
+      }
+      return card
     }
 
     function render(focusTask) {
       const query = search.value.trim().toLowerCase()
+      const visible = tasks.filter(item => matches(item, query))
+      const list = views.querySelector(':checked').value === 'list'
+      showCompletion(visible, !!query)
+      board.className = list ? 'task-list' : 'mono-board'
       board.replaceChildren()
-      for (const column of stages) {
-        const lane = document.querySelector('#lane').content.firstElementChild.cloneNode(true)
-        board.append(lane)
-        lane.querySelector('strong').textContent = column
-        lane.setAttribute('aria-label', column)
-        const add = lane.querySelector('button')
-        add.setAttribute('aria-label', column + 'に追加')
-        add.onclick = () => edit(null, column)
-        const matches = tasks.filter(item => item.stage === column &&
-          (item.title + ' ' + item.owner).toLowerCase().includes(query))
-        lane.querySelector('.mono-badge').textContent = matches.length
-        if (!matches.length) {
-          const empty = document.createElement('div')
-          empty.className = 'mono-empty'
-          empty.textContent = query ? '一致するタスクはありません。' : 'タスクはありません。'
-          lane.append(empty)
-        }
-        for (const item of matches) {
-          const card = document.querySelector('#task').content.firstElementChild.cloneNode(true)
-          card.querySelector('strong').textContent = item.title
-          card.querySelector('.mono-avatar').classList.add('mono-avatar--' + people[item.owner])
-          card.querySelector('small').textContent = item.owner
-          card.querySelector('small:last-child').textContent = '#' + (101 + tasks.indexOf(item))
-          card.onclick = () => edit(item, column)
-          card.ondragstart = event => {
-            dragged = item
-            event.dataTransfer.setData('text/plain', item.title)
-            event.dataTransfer.effectAllowed = 'move'
-          }
-          card.ondragend = clearDrag
-          lane.append(card)
-          if (item === focusTask) card.focus()
-        }
-        lane.ondragover = event => {
-          if (!dragged) return
-          event.preventDefault()
-          lane.setAttribute('data-drop', '')
-        }
-        lane.ondragleave = event => {
-          if (!lane.contains(event.relatedTarget)) lane.removeAttribute('data-drop')
-        }
-        lane.ondrop = event => {
-          if (!dragged) return
-          event.preventDefault()
-          const item = dragged
-          clearDrag()
-          if (item.stage !== column) {
-            item.stage = column
-            save(item)
-          }
+      if (!visible.length) {
+        const empty = document.createElement('div')
+        empty.className = 'mono-empty'
+        empty.setAttribute('role', 'status')
+        empty.textContent = '一致するタスクはありません。'
+        board.append(empty)
+        return
+      }
+      const lanes = new Map()
+      if (!list) {
+        for (const column of stages) {
+          const lane = createLane(column, visible.filter(item => item.stage === column).length)
+          lanes.set(column, lane)
+          board.append(lane)
         }
       }
+      for (const item of visible) {
+        const card = taskCard(item, list)
+        const target = list ? board : lanes.get(item.stage)
+        target.append(card)
+        if (item === focusTask) card.focus()
+      }
+    }
+
+    function createLane(column, count) {
+      const lane = $('lane').content.firstElementChild.cloneNode(true)
+      setStatus(lane.querySelector('.mono-status'), column)
+      lane.setAttribute('aria-label', column)
+      const add = lane.querySelector('button')
+      add.setAttribute('aria-label', column + 'に追加')
+      add.onclick = () => edit(null, column)
+      lane.querySelector('.mono-badge').textContent = count
+      if (!count) {
+        const empty = document.createElement('div')
+        empty.className = 'mono-empty'
+        empty.textContent = search.value.trim() ? '一致するタスクはありません。' : 'タスクはありません。'
+        lane.append(empty)
+      }
+      lane.ondragover = event => {
+        if (!dragged) return
+        event.preventDefault()
+        lane.setAttribute('data-drop', '')
+      }
+      lane.ondragleave = event => {
+        if (!lane.contains(event.relatedTarget)) lane.removeAttribute('data-drop')
+      }
+      lane.ondrop = event => {
+        if (!dragged) return
+        event.preventDefault()
+        const item = dragged
+        clearDrag()
+        if (item.stage !== column) {
+          item.stage = column
+          save(item)
+        }
+      }
+      return lane
     }
 
     function clearDrag() {
@@ -213,6 +363,7 @@
     }
 
     search.oninput = () => render()
+    views.onchange = () => render()
     render()
   </script>
 </body>

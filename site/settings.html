@@ -11,7 +11,10 @@
     h1.mono-heading { font-size: var(--mono-xl); }
     h2.mono-heading, #name { font-size: var(--mono-base); }
     section { margin-block: var(--mono-space-4); }
+    .mono-setting:has(.account) { flex-wrap: wrap; }
+    #edit { margin-inline-start: auto; }
     .account { display: flex; align-items: center; gap: var(--mono-space-3); }
+    .account > div { min-inline-size: 0; overflow-wrap: anywhere; }
     .account .mono-avatar { --mono-control: 3rem; }
     .mono-setting .mono-muted { display: block; margin-top: var(--mono-space-1); }
     .mono-dialog form { gap: var(--mono-space-4); }
@@ -28,7 +31,7 @@
       <div class="account">
         <span class="mono-avatar mono-avatar--sphere" aria-hidden="true"></span>
         <div>
-          <strong class="mono-label" id="name">星野 葵</strong>
+          <strong class="mono-label" id="name">WW WW</strong>
           <span class="mono-muted" id="job">デザイナー</span>
         </div>
       </div>
@@ -79,7 +82,7 @@
       <h2 class="mono-heading" id="title">プロフィールを編集</h2>
       <div class="mono-field">
         <label for="display-name" class="mono-label">表示名</label>
-        <input class="mono-input" id="display-name" autocomplete="off" maxlength="24"
+        <input class="mono-input" id="display-name" autocomplete="off"
           required autofocus aria-describedby="error">
         <span id="error" class="mono-error" role="alert"></span>
       </div>

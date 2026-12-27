@@ -79,6 +79,17 @@ export function guide() {
 }`, 'CSS')}
     <p><a href="#patterns/chat">画面例</a>では、PC からスマートフォン幅（390px）、タブレット幅（768px）、表示領域いっぱいの幅を切り替えられます。チャットでは、幅が 42rem 以下になると会話履歴がメニューに移ります。広い画面での履歴欄の幅は --mono-rail で変更できます。</p>
 
+    <details class="guide-full"><summary>タスク一覧に進捗と締切を表示する</summary>
+    <p><a href="#customize?parts=completion,view-tabs,status,deadline,metadata">タスク一覧の部品を選ぶ</a>と、表示の切り替え、件数付き進捗、状態、締切、補足情報をまとめて保存できます。例の 2 部品だけを使うなら、<a href="#customize?parts=completion,deadline">進捗と締切の CSS</a> を保存してください。</p>
+    ${codeBlock(`<label class="mono-completion">
+  <span>確認済み</span>
+  <strong aria-hidden="true">3 / 5</strong>
+  <progress class="mono-progress" value="3" max="5" aria-valuetext="5件中3件確認済み"></progress>
+</label>
+<time class="mono-deadline" datetime="2026-06-12">締切 6月12日</time>`)}
+    <p>絞り込んだら、対象の件数を数え直し、表示と読み上げ用の値を一緒に更新します。対象が 0 件のときはバーを省き、「0件」と表示します。締切は利用者の現地日付と比較し、未完了で期限を過ぎたときは「期限超過」と明記します。<a href="#patterns/board">制作ボードで試す</a></p>
+    </details>
+
     <details class="guide-full"><summary>画像一覧を狭い列やサイドバーに組み込む</summary>
     <p><a href="#customize?parts=media-grid,media-card,cover">画像一覧に使う CSS を選択</a>して保存します。次の例では、列幅を 12rem 以上に保ちながら画像を並べます。それより狭い親要素の中では、使える幅に収まる 1 列になります。画像のパスと名前は手元のものに置き換えてください。</p>
     ${codeBlock(`<div class="mono-media-grid" data-view="grid" style="--mono-media-min: 12rem">
