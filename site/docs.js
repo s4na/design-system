@@ -40,6 +40,16 @@ export function guide() {
     ${codeBlock('<link rel="stylesheet" href="https://s4na.github.io/design-system/mono.css">')}
     </details>
 
+    <details class="guide-full"><summary>ボタンだけを直接読み込む</summary>
+    <p>各部品の詳細ページに専用の URL があります。ボタンだけを試す場合は次の 2 行を使えます。この URL は最新版を指します。</p>
+    ${codeBlock(`<link rel="stylesheet" href="https://s4na.github.io/design-system/css/button.css">
+<button type="button" class="mono-button">保存</button>`)}
+    </details>
+    <details class="guide-full"><summary>既存の HTML から CSS を抽出する</summary>
+    <p>Build CSS の「HTML から CSS を作る」に貼り付けると、ブラウザー内でクラス名を読み取ります。リポジトリでは次のコマンドでも生成できます。文字列を組み合わせて作るクラス名は完全な名前を列挙してください。</p>
+    ${codeBlock('node scripts/export.mjs --from index.html account.html > mono.custom.css', 'Shell')}
+    </details>
+
     <h2>2. コンポーネントを組み合わせる</h2>
     <p><a href="#components">一覧</a>で部品を選び、HTML をコピーして body に貼り付けます。たとえば、入力欄とボタンをカードの中に並べると、次のようになります。</p>
     <div class="demo">${sample}</div>
@@ -84,7 +94,7 @@ body {
     ${codeBlock('<html lang="ja" data-mono-theme="dark">')}
 
     <h2>画面全体を試す</h2>
-    <p><a href="#patterns/chat">Patterns</a> でチャットやファイル管理などの画面を選び、保存アイコンから HTML を取得します。画面ごとに使う CSS と操作用の JavaScript が含まれ、オフラインでも動きます。入力内容はメモリー上にだけ保持します。チャットは端末内でメモを整形する例です。実際のサービスに組み込む場合は、通信や保存の処理を追加してください。</p>
+    <p><a href="#patterns/chat">Patterns</a> で画面を選び、保存アイコンから HTML を取得します。<a href="#patterns/dashboard">集計結果の CSV 保存</a>、<a href="#patterns/calendar">予定の登録</a>、<a href="#patterns/setup">複数ステップの入力と JSON 保存</a>も試せます。画面ごとに使う CSS と操作用の JavaScript が含まれ、オフラインでも動きます。入力内容はメモリー上にだけ保持します。チャットは端末内でメモを整形する例です。実際のサービスに組み込む場合は、通信や保存の処理を追加してください。</p>
 
     <h2>利用と再配布</h2>
     <p><a href="https://github.com/s4na/design-system/blob/main/LICENSE">MIT ライセンス</a>で公開しています。商用利用や変更も可能です。再配布する場合は CSS 冒頭の著作権表示とライセンス文を残してください。</p>
@@ -127,10 +137,65 @@ function token(key, visual) {
   </button>`
 }
 
-export function tokens() {
+// Ratios are exported in rem so browser font preferences still apply.
+const controls = [
+  ['sm', '部品の文字サイズ', 12, 20, 14],
+  ['space-3', '部品の間隔', 4, 28, 12],
+  ['radius', 'ボタンと入力欄の角丸', 0, 24, 8],
+  ['control', '操作領域の最小の高さ', 36, 60, 40],
+]
+const values = new Map()
+
+export function showTokens(main) {
+  main.innerHTML = tokens()
+  const editor = main.querySelector('.editor')
+  const inputs = [...editor.querySelectorAll('input[type=range]')]
+  const preview = editor.querySelector('.token-preview')
+  function render() {
+    const lines = []
+    for (const input of inputs) {
+      const name = '--mono-' + input.name
+      const value = input.valueAsNumber / 16 + 'rem'
+      input.nextElementSibling.value = value
+      values.set(input.name, input.value)
+      preview.style.setProperty(name, value)
+      lines.push('  ' + name + ': ' + value + ';')
+    }
+    main.querySelector('#overrides').textContent = [':root {', ...lines, '}'].join('\n')
+  }
+  for (const input of inputs) input.oninput = render
+  editor.querySelector('.reset-tokens').onclick = () => {
+    for (const input of inputs) input.value = input.dataset.initial
+    render()
+  }
+  render()
+}
+
+function tokens() {
   return `<article class="docs" tabindex="-1">
     <h1>Tokens</h1>
     <p class="lead">色や文字サイズ、余白を CSS 変数で管理します。行を選ぶと var() の形式でコピーできます。</p>
+    <h2>サイズを試す</h2>
+    <p>スライダーで調整し、生成した CSS を Mono の後に追加します。タッチ操作ではボタンと入力欄の高さを 44px 以上に保ちます。</p>
+    <div class="editor">
+      <div class="token-controls">
+        ${controls.map(([key, label, min, max, initial]) => `<label>${label}
+          <input class="mono-range" name="${key}" type="range" aria-label="${label}" min="${min}" max="${max}" data-initial="${initial}" value="${values.get(key) ?? initial}">
+          <output></output>
+        </label>`).join('')}
+        <button class="mono-button mono-button--outline mono-button--small reset-tokens" type="button">初期値に戻す</button>
+      </div>
+      <div class="token-preview">
+        <form class="mono-card">
+          <strong class="mono-heading">ワークスペース</strong>
+          <label class="mono-field">表示名
+            <input class="mono-input" value="Design Studio">
+          </label>
+          <button class="mono-button" type="submit">変更を保存</button>
+        </form>
+      </div>
+    </div>
+    ${codeBlock('', 'CSS', 'overrides')}
     <h2>Color</h2>
     <p>エラーの赤以外は無彩色を使います。ヘッダーでテーマを切り替えると、各色の値を確認できます。</p>
     ${Object.entries(colors).map(([name, label]) => token(name,

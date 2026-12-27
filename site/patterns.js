@@ -5,8 +5,23 @@ import { savePattern, standaloneHTML } from './downloads.js'
 export const patterns = [
   {
     id: 'chat', name: 'Chat', label: 'チャット・会話',
-    info: 'メモを改行や読点で区切り、チェックリストや箇条書きに変換します。テキスト添付、停止、再編集、Markdown のコピーと保存を試せます。AI や外部 API は使いません。',
+    info: 'メモや添付したテキストをリストに整理し、回答形式の変更や Markdown 保存ができます。履歴の検索、改名、削除と取り消しも試せます。処理はブラウザー内で完結し、AI や外部 API は使いません。',
     parts: ['message', 'thread', 'composer', 'suggestion', 'typing', 'attachment', 'code-block', 'nav', 'shell', 'toolbar', 'drawer'],
+  },
+  {
+    id: 'dashboard', name: 'Dashboard', label: '記事のアクセス分析',
+    info: '集計期間を選び、棒グラフで週ごとの閲覧数を確認できます。記事の検索、並べ替え、複数ページの選択、CSV 保存を試せます。',
+    parts: ['metric', 'trend', 'bars', 'sparkline', 'sort', 'bulk', 'table', 'pagination'],
+  },
+  {
+    id: 'calendar', name: 'Calendar', label: 'カレンダー・予定管理',
+    info: '日付を選んで予定を追加、変更、削除できます。矢印キーで日付を移動し、Page Up と Page Down で月を切り替えられます。',
+    parts: ['calendar', 'date-tile', 'event', 'time-range'],
+  },
+  {
+    id: 'setup', name: 'Form', label: '複数ステップのフォーム',
+    info: 'プロジェクトの設定を入力し、確認画面から JSON ファイルに保存できます。入力エラーの一覧、条件に応じた追加項目、タグや入力内容の修正を試せます。',
+    parts: ['steps', 'option-card', 'input-group', 'count', 'tags', 'error-list', 'description'],
   },
   {
     id: 'inbox', name: 'Inbox', label: '通知一覧・受信トレイ',
@@ -37,6 +52,9 @@ export function patternSection() {
       <nav class="example-links" aria-label="画面例">
         ${patterns.map(p => `<a href="#patterns/${p.id}">${p.name}</a>`).join('')}
       </nav>
+      <select class="pattern-select" aria-label="画面例を選ぶ">
+        ${patterns.map(p => `<option value="${p.id}">${p.name}　${p.label}</option>`).join('')}
+      </select>
       <div class="example-tools">
         <div class="preview-sizes" role="group" aria-label="プレビューの幅">
           <button type="button" class="tool" data-size="auto" aria-pressed="true" aria-label="利用できる幅いっぱいに表示" title="幅に合わせる">${icon('desktop')}</button>
@@ -72,6 +90,9 @@ export function selectPattern(pattern, parts, notify) {
     if (link.hash === '#patterns/' + pattern.id) link.setAttribute('aria-current', 'page')
     else link.removeAttribute('aria-current')
   }
+  const select = area.querySelector('.pattern-select')
+  select.value = pattern.id
+  select.onchange = () => { location.hash = '#patterns/' + select.value }
   const screens = area.querySelector('.screens')
   const toggle = area.querySelector('.show-source')
   const sizes = area.querySelectorAll('[data-size]')
