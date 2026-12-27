@@ -557,7 +557,7 @@ footer svg { width: 14px; }
   .grid { gap: 16px; }
   .example-links a { padding-inline: 9px; }
 }
-@media (max-width: 1280px), (max-width: 1380px) and (pointer: coarse) {
+@media (max-width: 1340px), (max-width: 1380px) and (pointer: coarse) {
   .examples-heading { flex-wrap: wrap; gap: 12px; }
   .example-tools { margin-left: auto; }
   .example-links { order: 3; width: 100%; }

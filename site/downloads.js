@@ -1,5 +1,5 @@
 import { parts, groups } from './catalog.js'
-import { componentCSS, subset, inlineStyles } from './subset.js'
+import { componentCSS, subset, inlineStyles, inlineMedia } from './subset.js'
 import { icon } from './icons.js'
 import { codeBlock, download } from './docs.js'
 
@@ -26,7 +26,14 @@ export async function standaloneHTML(path) {
   const html = await source(path)
   // Pages publishes the same self-contained HTML that the local preview builds.
   if (html.includes('<style data-mono-styles>')) return html
-  return inlineStyles(await source('./mono.css'), html)
+  return inlineMedia(inlineStyles(await source('./mono.css'), html), async asset => {
+    const response = await fetch(asset)
+    if (!response.ok) throw new Error(asset)
+    const bytes = new Uint8Array(await response.arrayBuffer())
+    let binary = ''
+    for (const byte of bytes) binary += String.fromCharCode(byte)
+    return btoa(binary)
+  })
 }
 
 export async function savePattern(path) {

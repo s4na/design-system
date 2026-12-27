@@ -63,6 +63,46 @@ export async function keyboard(page, url) {
   await page.keyboard.press('Space')
   assert(!await checkbox.isChecked(), 'Space did not toggle checkbox')
   console.log('PASS: keyboard search, focus return and checkbox')
+
+  await page.goto(url + 'discover.html')
+  const viewer = page.locator('#viewer')
+  const active = viewer.locator('[aria-current="true"] h2')
+  const first = await active.textContent()
+  const { x, y, width, height } = await viewer.boundingBox()
+  async function drag(dx, dy = 0) {
+    await page.mouse.move(x + width / 2, y + height / 3)
+    await page.mouse.down()
+    await page.mouse.move(x + width / 2 + dx, y + height / 3 + dy, { steps: 6 })
+    await page.mouse.up()
+  }
+  await drag(12)
+  await drag(width / 3, height / 2)
+  assert.equal(await active.textContent(), first, 'A short or vertical drag advanced the deck')
+  await drag(width / 3)
+  assert.notEqual(await active.textContent(), first)
+  assert.equal(await page.locator('#likes span').textContent(), '1')
+  await page.locator('#undo').click()
+  await drag(-width / 3)
+  assert.notEqual(await active.textContent(), first)
+  assert.equal(await page.locator('#likes span').textContent(), '0')
+  await page.keyboard.press('ArrowRight')
+  assert.equal(await page.locator('#likes span').textContent(), '1')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.locator('[value=reel]').check()
+  await viewer.focus()
+  await page.keyboard.press('ArrowUp')
+  assert.equal(await page.locator('#like').getAttribute('aria-pressed'), 'true')
+  assert(await page.locator('video').evaluate(el => el.paused), 'Reduced motion still autoplayed the video')
+  await page.keyboard.press('ArrowDown')
+  assert.equal(await page.locator('#like').getAttribute('aria-pressed'), 'false')
+  const thirdInView = () => {
+    const el = document.querySelector('#viewer')
+    return el.children[2].getAttribute('aria-current') === 'true' && Math.abs(el.scrollTop - 2 * el.clientHeight) <= 2
+  }
+  await page.waitForFunction(thirdInView)
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.waitForFunction(thirdInView)
+  console.log('PASS: swipe direction, undo and keyboard navigation in Discover')
 }
 
 export async function touch(page, url) {
@@ -100,4 +140,20 @@ export async function touch(page, url) {
   const disabled = label.getByRole('switch', { name: '自動更新' })
   assert(await disabled.isDisabled() && !await disabled.isChecked(), 'Disabled switch changed')
   console.log('PASS: touch preview, draft, scroll position, landscape and switch')
+
+  await page.goto(url + '#patterns/discover')
+  await open.tap()
+  const preview = page.locator('.preview-dialog[open]').frameLocator('iframe:not([hidden])')
+  await preview.locator('[value=reel]').tap()
+  const photo = preview.locator('article:first-child img')
+  await photo.tap()
+  await photo.tap()
+  assert.equal(await preview.locator('#likes span').textContent(), '1')
+  await preview.locator('#save').tap()
+  await page.locator('.close-preview').tap()
+  await closed.waitFor({ state: 'attached' })
+  await open.tap()
+  assert.equal(await preview.locator('#like').getAttribute('aria-pressed'), 'true')
+  assert.equal(await preview.locator('#save').getAttribute('aria-pressed'), 'true')
+  console.log('PASS: touch double tap and saved reactions after reopening Discover')
 }

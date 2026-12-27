@@ -1,3 +1,4 @@
+import { discoveryParts } from './discovery.js'
 import { mediaParts } from './media.js'
 import { ratingParts } from './rating.js'
 import { tagFieldParts } from './tagfield.js'
@@ -25,6 +26,7 @@ export const parts = [
   ...workParts(part),
   ...dashboardParts(part),
   ...calendarParts(part),
+  ...discoveryParts(part),
   ...mediaParts(part),
   ...ratingParts(part),
   ...tagFieldParts(part),

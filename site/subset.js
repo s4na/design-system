@@ -1,4 +1,5 @@
 import { initTagField } from './tagfield.js'
+import { initSwipeDeck } from './swipe.js'
 
 // The stylesheet is the source of truth. Markers bound whole rules, including
 // their media queries, keyframes and nested selectors. No CSS is parsed at runtime
@@ -52,5 +53,17 @@ export function inlineStyles(css, html) {
   if (!html.includes(link)) throw new Error('Missing local stylesheet')
   // Keep one implementation in source, and ship zero imports in saved screens.
   html = html.replace("import { initTagField } from './tagfield.js'", () => initTagField.toString())
+  html = html.replace("import { initSwipeDeck } from './swipe.js'", () => initSwipeDeck.toString())
   return html.replace(link, () => `<style data-mono-styles>\n${subset(css, html)}</style>`)
+}
+
+// Only bundle the sample media referenced by this screen, never user URLs.
+export async function inlineMedia(html, readBase64) {
+  const assets = html.matchAll(/(?:src|poster)="(\.\/scenes\/[\w-]+\.(webp|mp4))"/g)
+  for (const [attribute, path, type] of assets) {
+    const mime = type === 'webp' ? 'image/webp' : 'video/mp4'
+    const data = 'data:' + mime + ';base64,' + await readBase64(path)
+    html = html.replace(attribute, () => attribute.replace(path, data))
+  }
+  return html
 }

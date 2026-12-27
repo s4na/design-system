@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { parts } from '../site/catalog.js'
-import { componentCSS, inlineStyles, subset } from '../site/subset.js'
+import { componentCSS, subset } from '../site/subset.js'
+import { standaloneHTML } from './standalone.mjs'
 
 const site = new URL('../site/', import.meta.url)
 const css = readFileSync(new URL('mono.css', site), 'utf8')
@@ -85,7 +86,8 @@ for (const file of examples) {
   const markup = readFileSync(new URL(file, site), 'utf8')
   const styles = subset(css, markup)
   check(file, markup, styles)
-  const standalone = inlineStyles(css, markup)
+  const standalone = await standaloneHTML(css, markup)
+  assert(!standalone.includes('./scenes/') && !standalone.includes("from './"), file + ': external dependencies')
   assert(standalone.includes(styles) && !standalone.includes('href="./mono.css"'), file + ': missing embedded CSS')
 }
 console.log(`PASS: CSS subsets for ${parts.length} components and ${examples.length} standalone examples`)
