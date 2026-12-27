@@ -5,6 +5,7 @@ import { formParts } from './forms.js'
 import { icon } from './icons.js'
 import { calendarParts, dashboardParts } from './data.js'
 import { modernParts } from './modern.js'
+import { workParts } from './work.js'
 
 // Each example is both the live demo and the HTML copied by the reader.
 function part(id, name, label, group, guidance, examples, thumbnail) {
@@ -21,6 +22,7 @@ const emailInput = `<label class="mono-input-icon">
 
 export const parts = [
   ...modernParts(part),
+  ...workParts(part),
   ...dashboardParts(part),
   ...calendarParts(part),
   ...mediaParts(part),
@@ -61,12 +63,12 @@ export const parts = [
   part('avatar', 'Avatar', 'アバター', '表示',
     '利用者を表します。写真を使う場合は img に mono-avatar を付け、名前が隣にない場合は alt に名前を入れます。', {
       グループ: `<div class="mono-avatars">
-  <span class="mono-avatar mono-avatar--stripe" role="img" aria-label="Alex Li"></span>
-  <span class="mono-avatar mono-avatar--sphere" role="img" aria-label="Kai Ito"></span>
-  <span class="mono-avatar mono-avatar--check" role="img" aria-label="Emi Mori"></span>
+  <span class="mono-avatar mono-avatar--stripe" role="img" aria-label="ZZ ZZ"></span>
+  <span class="mono-avatar mono-avatar--sphere" role="img" aria-label="XX XX"></span>
+  <span class="mono-avatar mono-avatar--check" role="img" aria-label="YY YY"></span>
   <span class="mono-avatar">+3</span>
 </div>`,
-      単体: '<span class="mono-avatar" role="img" aria-label="Alex Li">AL</span>',
+      単体: '<span class="mono-avatar" role="img" aria-label="ZZ ZZ">ZZ</span>',
     }),
   part('switch', 'Switch', 'スイッチ', '入力',
     '切り替えるとすぐに反映される設定に使います。状態が変わっても項目名は変えません。', {

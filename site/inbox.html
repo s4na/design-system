@@ -29,6 +29,7 @@
     .inbox-list header button { font-size: var(--mono-xs); }
     .inbox .mono-segmented { margin: var(--mono-space-3) var(--mono-space-4); }
     .inbox-items { display: grid; gap: var(--mono-space-1); padding: 0 var(--mono-space-2) var(--mono-space-2); }
+    .inbox-detail .mono-row strong { flex: 1 1 9rem; min-width: 0; }
     .inbox-detail header { border-bottom: 1px solid var(--mono-border); }
     .inbox-detail article { max-width: 36rem; margin-inline: auto; padding: clamp(1rem, 4vw, 3rem); gap: var(--mono-space-5); }
     .inbox-detail .mono-heading { font-size: var(--mono-xl); letter-spacing: -0.03em; }
@@ -108,17 +109,17 @@
   <script>
     // Sample data lives in this page only. Opening a notification marks it as read.
     const notices = [
-      { from: '佐藤 美咲', time: '14:32', avatar: 'sphere', title: '表紙案のレビュー', read: true, cover: true,
+      { from: 'XX XX', time: '14:32', avatar: 'sphere', title: '表紙案のレビュー', read: true, cover: true,
         message: '創刊号の表紙を更新しました。タイトルを大きくし、円の間隔を広げています。入稿前にバランスを確認してもらえますか？' },
-      { from: '高橋 蓮', time: '13:18', avatar: 'stripe', title: '新しいコメント', read: false,
+      { from: 'ZZ ZZ', time: '13:18', avatar: 'stripe', title: '新しいコメント', read: false,
         message: '記事の一覧で、写真の比率を統一しました。スマートフォンの縦向きでも見出しが読みやすくなりました。' },
-      { from: '青木 結衣', time: '12:06', avatar: 'check', title: 'デザインの承認', read: false,
+      { from: 'YY YY', time: '12:06', avatar: 'check', title: 'デザインの承認', read: false,
         message: '特集ページの見出しと本文を確認しました。このデザインで実装を進めてください。' },
-      { from: '高橋 蓮', time: '11:50', avatar: 'stripe', title: '編集会議のお知らせ', read: true,
+      { from: 'ZZ ZZ', time: '11:50', avatar: 'stripe', title: '編集会議のお知らせ', read: true,
         message: '今日の編集会議は 16 時からです。次号のテーマと取材先を決めます。' },
-      { from: '佐藤 美咲', time: '10:21', avatar: 'sphere', title: '新しいメンション', read: false,
+      { from: 'XX XX', time: '10:21', avatar: 'sphere', title: '新しいメンション', read: false,
         message: '撮影ガイドの「写真の選び方」に作例を追加しました。気になる箇所があれば教えてください。' },
-      { from: '青木 結衣', time: '09:15', avatar: 'check', title: '入稿日の変更', read: true,
+      { from: 'YY YY', time: '09:15', avatar: 'check', title: '入稿日の変更', read: true,
         message: '入稿日を金曜日に変更しました。木曜日の午前中までに最終チェックをお願いします。' },
     ]
 

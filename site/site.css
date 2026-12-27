@@ -194,7 +194,9 @@ button.start-preview {
 .preview-dialog:modal {
   position: fixed;
   inset: 0;
-  height: 100dvh;
+  top: var(--visible-top, 0px);
+  height: var(--visible-height, 100dvh);
+  visibility: visible;
   display: flex;
   flex-direction: column;
   background: var(--mono-bg);
@@ -492,7 +494,10 @@ pre:focus-visible { outline-offset: -3px; }
 .options input { scroll-margin-top: calc(var(--header) + 164px); }
 
 /* Search and feedback */
-body:has(dialog[open]) { overflow: hidden; }
+:root:has(dialog:modal) { overflow: hidden; overscroll-behavior: none; }
+/* Hide the catalog behind Safari's translucent keyboard toolbar. */
+body:has(.preview-dialog:modal) { visibility: hidden; }
+
 .search-dialog {
   color: var(--mono-fg);
   background: var(--mono-bg);
@@ -500,14 +505,16 @@ body:has(dialog[open]) { overflow: hidden; }
   border-radius: 16px;
   padding: 0;
   box-shadow: 0 20px 80px #0002;
-  margin: min(10dvh, 110px) auto auto;
+  top: var(--visible-top, 0px);
+  --space: min(110px, var(--visible-height, 100dvh) * .1);
+  margin: var(--space) auto auto;
   width: min(92vw, 580px);
 }
 .search-dialog::backdrop { background: #0005; }
 .query { display: flex; gap: 10px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--mono-border); }
 .query input { font: inherit; color: inherit; background: transparent; border: 0; width: 100%; min-width: 0; outline: 0; }
 .query:focus-within { border-color: var(--mono-outline); }
-.results { max-height: min(54dvh, 84dvh - 72px); overflow: auto; padding: 8px; }
+.results { max-height: min(54dvh, var(--visible-height, 100dvh) - 2 * var(--space) - 72px); overflow: auto; padding: 8px; }
 .results a, .results p { padding: 11px 14px; font-size: 15px; display: flex; gap: 10px; align-items: center; border-radius: 8px; }
 .results span { color: var(--mono-muted); font-size: 13px; }
 .results svg { margin-left: auto; }
