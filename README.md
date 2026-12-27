@@ -2,7 +2,7 @@
 
 [カタログ](https://s4na.github.io/design-system/) · [導入ガイド](https://s4na.github.io/design-system/#guide) · [デザイントークン](https://s4na.github.io/design-system/#tokens) · [CSS を選ぶ](https://s4na.github.io/design-system/#customize) · [全体版 CSS](https://s4na.github.io/design-system/mono.css)
 
-Mono は白と黒を基調にしたレスポンシブなデザインシステムです。ボタンやフォームからチャットの入力欄、コマンドパレットまで、52 種類の部品を収録しています。HTML から CSS を 1 ファイル読み込むだけで使えます。JavaScript、外部フォント、パッケージのインストール、ビルドは不要です。
+Mono は白と黒を基調にしたレスポンシブなデザインシステムです。ボタンやフォームからチャットの入力欄、コマンドパレットまで、54 種類の部品を収録しています。HTML から CSS を 1 ファイル読み込むだけで使えます。JavaScript、外部フォント、パッケージのインストール、ビルドは不要です。
 
 ## 5 つの画面例を試す
 
@@ -15,6 +15,8 @@ Mono は白と黒を基調にしたレスポンシブなデザインシステム
 | [設定](https://s4na.github.io/design-system/#patterns/settings) | プロフィールの編集や入力エラーの表示、通知のオン・オフを試せます。実際の通知は届きません。 |
 
 画面例はブラウザー内の JavaScript で動きます。入力内容やファイルは外部に送信せず、再読み込みすると初期状態に戻ります。チャットは改行や読点でメモを区切って整形します。AI や外部 API は使いません。
+
+PC では画面例の上にある端末アイコンから、表示領域いっぱいの幅、タブレット幅（768px）、スマートフォン幅（390px）を試せます。
 
 「単体 HTML を保存」で、必要な CSS と JavaScript を含む HTML をダウンロードできます。「コード」から同じ内容をコピーして使えます。どちらも HTML だけで動きます。
 
@@ -85,6 +87,9 @@ HTML の `head` に上の例のように `viewport` を指定します。部品�
 
 | 用途 | 使い方 |
 | --- | --- |
+| [ページ全体](https://s4na.github.io/design-system/#component/container) | `mono-container` の最大幅を `--mono-content-max`、左右の余白を `--mono-gutter` で設定できます。 |
+| [本文と補足欄](https://s4na.github.io/design-system/#component/split) | `mono-split` の本文と補足欄の基準幅は `--mono-main-min` と `--mono-aside` で調整します。間隔を含めて収まらない場合は縦に並びます。 |
+| [アプリのサイドバー](https://s4na.github.io/design-system/#component/shell) | `mono-shell` が `42rem` 以下になるとサイドバーが隠れます。表示時の幅は `--mono-rail` で調整できます。 |
 | [入力欄やカード](https://s4na.github.io/design-system/#component/grid) | `mono-grid` で囲むと、列の最小幅 `--mono-column-min`（初期値 `14rem`）を基準に列数が変わります。 |
 | [ボタン](https://s4na.github.io/design-system/#component/stack) | `mono-row mono-row--fill` で等幅に広げ、収まらなければ折り返します。折り返す基準は `--mono-item-min`（初期値 `10rem`）です。常に縦に並べる場合は `mono-stack` を使います。 |
 | [項目名と値](https://s4na.github.io/design-system/#component/description) | `mono-description` の幅が `20rem` 以下になると、項目名の下に値を表示します。 |
@@ -94,7 +99,7 @@ PC では[導入ガイド](https://s4na.github.io/design-system/#guide)の「プ
 
 ## 開発と検証
 
-カタログは `site/` の静的ファイルで構成しています。カタログの検索やコピーには JavaScript を使います。ローカルで確認する場合は HTTP サーバーで配信し、[localhost:8000](http://localhost:8000/) を開きます。
+実装項目と確認内容は [PLAN.md](PLAN.md) にまとめています。カタログは `site/` の静的ファイルで構成しています。カタログの検索やコピーには JavaScript を使います。ローカルで確認する場合は HTTP サーバーで配信し、[localhost:8000](http://localhost:8000/) を開きます。
 
 ```sh
 python3 -m http.server 8000 --bind 127.0.0.1 --directory site

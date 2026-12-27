@@ -28,7 +28,7 @@ export function guide() {
     <a class="mono-button" href="#customize">CSS を選ぶ ${icon('right', 17)}</a>
 
     <h2>1. 使う部品を選ぶ</h2>
-    <p><a href="#customize">Build CSS</a> で必要な部品にチェックを入れて、CSS を保存します。このガイドの例には Button、Input、Card、Grid を選んでください。部品が 1 つなら、各部品のページからも保存できます。</p>
+    <p><a href="#customize">Build CSS</a> で必要な部品にチェックを入れて、CSS を保存します。手順 2 と 3 の例には Button、Input、Card、Grid を選んでください。部品が 1 つなら、各部品のページからも保存できます。</p>
     <p>保存した mono.custom.css を HTML と同じ場所に置いて、head に次の行を追加します。単品で保存したときは href をそのファイル名に変更します。</p>
     ${codeBlock(`<meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="./mono.custom.css">`)}
@@ -38,7 +38,7 @@ export function guide() {
     <p>全体版を保存して href を ./mono.css に変更します。すぐに試す場合は、常に最新版を指す次の URL からも読み込めます。</p>
     ${download}
     ${codeBlock('<link rel="stylesheet" href="https://s4na.github.io/design-system/mono.css">')}
-    </details>}
+    </details>
 
     <h2>2. コンポーネントを組み合わせる</h2>
     <p><a href="#components">一覧</a>で部品を選び、HTML をコピーして body に貼り付けます。たとえば、入力欄とボタンをカードの中に並べると、次のようになります。</p>
@@ -53,7 +53,22 @@ export function guide() {
     ${codeBlock(responsiveFields)}
     <p>列の最小幅は --mono-column-min で指定します。初期値は 14rem です。ボタンを並べるときは <a href="#component/stack">mono-row--fill</a>、列が多い表では <a href="#component/table">mono-table-scroll</a> を使えます。</p>
 
-    <h2>4. 配色や余白を調整する</h2>
+    <h2>4. スマートフォンと PC の幅に合わせる</h2>
+    <p>本文の最大幅と余白は <a href="#component/container">Container</a>、本文と補足欄の配置は <a href="#component/split">Split Layout</a> で調整できます。この 2 つを選択に追加して CSS を保存し、次の HTML を使います。</p>
+    ${codeBlock(`<div class="mono-container mono-split project">
+  <section class="mono-card">プロジェクトの概要</section>
+  <aside class="mono-card">担当者</aside>
+</div>`)}
+    <p>CSS を読み込んだ後に、次の設定を追加します。左右の余白は画面幅に応じて 1rem から 2rem まで変わります。本文と補足欄の幅に間隔を足した分が収まると横並びになり、狭い場所では縦に並びます。</p>
+    ${codeBlock(`.project {
+  --mono-content-max: 72rem;
+  --mono-gutter: clamp(1rem, 4vw, 2rem);
+  --mono-main-min: 24rem;
+  --mono-aside: 16rem;
+}`, 'CSS')}
+    <p><a href="#patterns/chat">画面例</a>では、PC からスマートフォン幅（390px）、タブレット幅（768px）、表示領域いっぱいの幅を切り替えられます。チャットでは、幅が 42rem 以下になると会話履歴がメニューに移ります。広い画面での履歴欄の幅は --mono-rail で変更できます。</p>
+
+    <h2>5. 配色や余白を調整する</h2>
     <p>背景と文字には <a href="#tokens">デザイントークン</a>を使います。読み込んだ CSS の後で CSS 変数を上書きすると、全体の見た目を調整できます。</p>
     ${codeBlock(`:root {
   --mono-radius: 0.25rem;

@@ -16,7 +16,7 @@ export const patterns = [
   {
     id: 'board', name: 'Board', label: 'カンバン・タスク管理',
     info: 'タスクを追加し、担当者や進捗を変更できます。カードを開くと、ドラッグせずに移動できます。',
-    parts: ['board', 'badge', 'select', 'input'],
+    parts: ['container', 'board', 'badge', 'select', 'input'],
   },
   {
     id: 'files', name: 'Files', label: 'ファイル管理',
@@ -38,7 +38,11 @@ export function patternSection() {
         ${patterns.map(p => `<a href="#patterns/${p.id}">${p.name}</a>`).join('')}
       </nav>
       <div class="example-tools">
-        <button type="button" class="tool size-example" aria-pressed="false" aria-label="スマートフォン幅で表示" title="スマートフォン幅で表示">${icon('phone')}</button>
+        <div class="preview-sizes" role="group" aria-label="プレビューの幅">
+          <button type="button" class="tool" data-size="auto" aria-pressed="true" aria-label="利用できる幅いっぱいに表示" title="幅に合わせる">${icon('desktop')}</button>
+          <button type="button" class="tool" data-size="tablet" aria-pressed="false" aria-label="タブレット幅で表示" title="タブレット 768px">${icon('tablet')}</button>
+          <button type="button" class="tool" data-size="phone" aria-pressed="false" aria-label="スマートフォン幅で表示" title="スマートフォン 390px">${icon('phone')}</button>
+        </div>
         <button type="button" class="show-source" aria-pressed="false">${icon('code')} コード</button>
         <button type="button" class="tool save-example" aria-label="単体 HTML を保存" title="必要な CSS を含む HTML を保存">${icon('download')}</button>
         <a class="tool open-example" target="_blank" rel="noopener" aria-label="別タブで開く" title="別タブで開く">${icon('diagonal')}</a>
@@ -70,11 +74,13 @@ export function selectPattern(pattern, parts, notify) {
   }
   const screens = area.querySelector('.screens')
   const toggle = area.querySelector('.show-source')
-  const resize = area.querySelector('.size-example')
-  resize.disabled = false
-  resize.onclick = () => {
-    const narrow = screens.classList.toggle('narrow')
-    resize.setAttribute('aria-pressed', narrow)
+  const sizes = area.querySelectorAll('[data-size]')
+  for (const size of sizes) {
+    size.disabled = false
+    size.onclick = () => {
+      screens.dataset.size = size.dataset.size
+      for (const option of sizes) option.setAttribute('aria-pressed', option === size)
+    }
   }
   const code = screens.querySelector('.code-block')
   code?.remove()
@@ -101,7 +107,7 @@ export function selectPattern(pattern, parts, notify) {
     toggle.setAttribute('aria-pressed', show)
     screens.querySelector('.code-block')?.remove()
     frame.hidden = show
-    resize.disabled = show
+    for (const size of sizes) size.disabled = show
     if (!show) return
     screens.insertAdjacentHTML('beforeend', codeBlock('読み込み中…', 'HTML + CSS + JavaScript'))
     const target = screens.querySelector('code')
