@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>カレンダー · Mono</title>
+  <link rel="stylesheet" href="./mono.css">
+  <style>
+    body { margin: 0; background: var(--mono-bg); }
+    main { --mono-content-max: 68rem; padding-block: clamp(1rem, 4vw, 2rem); }
+    h1.mono-heading { font-size: var(--mono-xl); letter-spacing: -.04em; }
+    h1, #month, #weekday { flex: 1; }
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.6fr) minmax(16rem, 1fr);
+      gap: clamp(1.5rem, 4vw, 3rem);
+      margin-block-start: var(--mono-space-5);
+    }
+    .layout > section { min-width: 0; }
+    #month { font-size: var(--mono-lg); }
+    #controls { gap: var(--mono-space-1); }
+    #controls svg { flex: none; }
+    #schedule { border-inline-start: 1px solid var(--mono-border); padding-inline-start: clamp(1.5rem, 4vw, 3rem); }
+    #schedule h2 { font-size: var(--mono-base); }
+    #agenda { gap: var(--mono-space-2); }
+    #agenda p { text-align: center; padding-block: 1rem; }
+    .mono-calendar { --mono-day-height: clamp(2.75rem, 8dvh, 3.75rem); }
+    #keys { margin-block-start: var(--mono-space-3); }
+    .hint { font-size: var(--mono-xs); margin: 0; }
+    .hint b { display: inline-block; border: 2px solid currentColor; border-radius: 50%; vertical-align: middle; }
+    .buttons { justify-content: end; gap: var(--mono-space-2); }
+    #remove { margin-inline-end: auto; }
+    [hidden] { display: none !important; }
+    body:has(dialog[open]) { overflow: hidden; }
+    @media (max-width: 42rem) {
+      .layout { grid-template-columns: minmax(0, 1fr); margin-block-start: var(--mono-space-4); gap: var(--mono-space-4); }
+      h1.mono-heading, #month { font-size: var(--mono-base); }
+      .mono-calendar { --mono-day-height: 2.75rem; }
+      #schedule { border: 0; border-top: 1px solid var(--mono-border); padding: var(--mono-space-4) 0 0; }
+      .buttons button { padding-inline: var(--mono-space-2); }
+    }
+  </style>
+</head>
+<body>
+  <main class="mono-container">
+    <header class="mono-row">
+      <h1 class="mono-heading">カレンダー</h1>
+      <button class="mono-button" type="button" id="add" aria-haspopup="dialog">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 12h16M12 4v16"/></svg>
+        予定を追加
+      </button>
+    </header>
+    <div class="layout">
+      <section aria-labelledby="month">
+        <div class="mono-row" id="controls">
+          <h2 id="month" class="mono-heading" aria-live="polite"></h2>
+          <button class="mono-button mono-button--small mono-button--outline" type="button" id="today">今日</button>
+          <button class="mono-button mono-button--ghost mono-button--icon" type="button" id="prev" aria-label="前の月">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15 5-7 7 7 7"/></svg>
+          </button>
+          <button class="mono-button mono-button--ghost mono-button--icon" type="button" id="next" aria-label="次の月">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 5 7 7-7 7"/></svg>
+          </button>
+        </div>
+        <table class="mono-calendar" aria-labelledby="month" aria-describedby="keys">
+          <thead>
+            <tr><th>日</th><th>月</th><th>火</th><th>水</th><th>木</th><th>金</th><th>土</th></tr>
+          </thead>
+          <tbody id="days"></tbody>
+        </table>
+        <p class="mono-muted hint" id="keys"><b aria-hidden="true"></b> 予定あり　矢印キーで日付を移動</p>
+      </section>
+      <section class="mono-stack" id="schedule" aria-label="選択した日の予定">
+        <div class="mono-row" aria-live="polite" aria-atomic="true">
+          <time class="mono-date-tile" id="tile"><span></span><strong></strong></time>
+          <h2 class="mono-heading" id="weekday"></h2>
+          <span class="mono-badge mono-badge--soft" id="count"></span>
+        </div>
+        <div class="mono-stack" id="agenda"></div>
+        <p class="mono-muted hint">予定を選ぶと編集できます。再読み込みで元に戻ります。</p>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="editor" class="mono-dialog mono-dialog--sheet" aria-labelledby="heading">
+    <form class="mono-stack" method="dialog">
+      <h2 class="mono-heading" id="heading"></h2>
+      <label class="mono-field">予定名
+        <input class="mono-input" id="title" maxlength="80" autofocus required>
+      </label>
+      <label class="mono-field">日付
+        <input class="mono-input" id="date" type="date" min="0001-01-01" max="9999-12-31" required>
+      </label>
+      <div class="mono-time-range">
+        <label class="mono-field">開始
+          <input class="mono-input" type="time" id="start" required>
+        </label>
+        <label class="mono-field">終了
+          <input class="mono-input" type="time" id="end" required>
+        </label>
+      </div>
+      <div class="mono-row buttons">
+        <button class="mono-button mono-button--ghost" id="remove" type="button" aria-haspopup="dialog">削除</button>
+        <button class="mono-button mono-button--outline" id="cancel" type="button">キャンセル</button>
+        <button class="mono-button" type="submit" id="save">保存</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="deletion" class="mono-dialog" aria-labelledby="question">
+    <form class="mono-stack" method="dialog">
+      <h2 class="mono-heading" id="question">予定を削除しますか？</h2>
+      <span id="subject"></span>
+      <div class="mono-row buttons">
+        <button class="mono-button mono-button--outline" autofocus>戻る</button>
+        <button class="mono-button" id="confirm" type="button">削除する</button>
+      </div>
+    </form>
+  </dialog>
+  <div class="mono-toast mono-toast--floating" id="notice" role="status"></div>
+
+  <script>
+    const $ = id => document.getElementById(id)
+    const editor = $('editor'), deletion = $('deletion')
+    const title = $('title'), date = $('date'), start = $('start'), end = $('end')
+    const days = $('days'), agenda = $('agenda')
+    const fullDate = new Intl.DateTimeFormat('ja-JP', { dateStyle: 'full', timeZone: 'UTC' })
+
+    // Use local calendar dates and do date arithmetic at UTC midnight, independent of DST.
+    function today() {
+      const now = new Date()
+      return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()))
+    }
+    const key = day => day.toISOString().slice(0, 10)
+    const offset = (day, steps) => new Date(day.getTime() + steps * 86400000)
+    const supported = day => day.getUTCFullYear() >= 1 && day.getUTCFullYear() <= 9999
+    let selected = today()
+    const events = [
+      { date: key(selected), title: '編集会議', start: '10:00', end: '10:30' },
+      { date: key(selected), title: '表紙案のレビュー', start: '13:00', end: '14:00' },
+      { date: key(selected), title: '撮影チームと打ち合わせ', start: '16:30', end: '17:00' },
+      { date: key(offset(selected, -3)), title: '取材の準備', start: '14:00', end: '15:00' },
+      { date: key(offset(selected, 2)), title: 'インタビュー', start: '11:00', end: '12:00' },
+      { date: key(offset(selected, 6)), title: '原稿の締め切り', start: '17:00', end: '17:30' },
+    ]
+
+    function moveMonth(step, focus = false) {
+      const month = new Date(selected)
+      month.setUTCMonth(month.getUTCMonth() + step, 1)
+      const last = new Date(month)
+      last.setUTCMonth(last.getUTCMonth() + 1, 0)
+      month.setUTCDate(Math.min(selected.getUTCDate(), last.getUTCDate()))
+      select(month, focus)
+    }
+
+    function select(day, focus = false) {
+      if (!supported(day)) return
+      selected = day
+      const year = day.getUTCFullYear(), month = day.getUTCMonth()
+      const label = year + '年' + (month + 1) + '月'
+      if ($('month').textContent !== label) $('month').textContent = label
+      $('prev').disabled = year === 1 && month === 0
+      $('next').disabled = year === 9999 && month === 11
+      const counts = new Map()
+      for (const item of events) counts.set(item.date, (counts.get(item.date) || 0) + 1)
+      const current = key(today()), selectedKey = key(day)
+      const first = offset(day, 1 - day.getUTCDate())
+      let cursor = offset(first, -first.getUTCDay())
+      days.replaceChildren()
+      do {
+        const row = days.insertRow()
+        for (let i = 0; i < 7; i++, cursor = offset(cursor, 1)) {
+          const cell = row.insertCell()
+          if (!supported(cursor)) continue
+          const dateKey = key(cursor), count = counts.get(dateKey)
+          const button = document.createElement('button')
+          button.type = 'button'
+          button.textContent = cursor.getUTCDate()
+          button.dataset.date = dateKey
+          button.setAttribute('aria-label', fullDate.format(cursor) + (count ? ' 予定' + count + '件' : ''))
+          button.setAttribute('aria-pressed', dateKey === selectedKey)
+          button.tabIndex = dateKey === selectedKey ? 0 : -1
+          if (dateKey === current) button.setAttribute('aria-current', 'date')
+          if (cursor.getUTCMonth() !== month) button.dataset.outside = ''
+          if (count) button.dataset.event = ''
+          cell.append(button)
+        }
+      } while (cursor.getUTCMonth() === month)
+      showAgenda()
+      if (focus) days.querySelector('[aria-pressed="true"]').focus()
+    }
+
+    $('today').onclick = () => select(today())
+    $('prev').onclick = () => moveMonth(-1)
+    $('next').onclick = () => moveMonth(1)
+    days.onclick = event => {
+      if (event.target.dataset.date) select(new Date(event.target.dataset.date), true)
+    }
+    days.onkeydown = event => {
+      const moves = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7,
+        Home: -selected.getUTCDay(), End: 6 - selected.getUTCDay() }
+      if (event.altKey || event.ctrlKey || event.metaKey) return
+      if (Object.hasOwn(moves, event.key)) select(offset(selected, moves[event.key]), true)
+      else if (event.key === 'PageUp' || event.key === 'PageDown') moveMonth(event.key === 'PageUp' ? -1 : 1, true)
+      else return
+      event.preventDefault()
+    }
+
+    function showAgenda() {
+      const items = events.filter(item => item.date === key(selected)).sort((a, b) => a.start.localeCompare(b.start))
+      const tile = $('tile')
+      tile.dateTime = key(selected)
+      tile.setAttribute('aria-label', fullDate.format(selected))
+      tile.firstElementChild.textContent = selected.getUTCMonth() + 1 + '月'
+      tile.lastElementChild.textContent = selected.getUTCDate()
+      $('weekday').textContent = '日月火水木金土'[selected.getUTCDay()] + '曜日'
+      $('count').textContent = items.length + ' 件'
+      agenda.replaceChildren()
+      if (!items.length) {
+        const empty = document.createElement('p')
+        empty.className = 'mono-muted'
+        empty.textContent = 'この日の予定はありません。'
+        agenda.append(empty)
+      }
+      for (const item of items) {
+        const button = document.createElement('button')
+        button.className = 'mono-event'
+        button.type = 'button'
+        button.setAttribute('aria-haspopup', 'dialog')
+        const time = document.createElement('span'), name = document.createElement('strong')
+        time.textContent = item.start + ' – ' + item.end
+        name.textContent = item.title
+        button.append(time, name)
+        button.onclick = () => edit(item)
+        agenda.append(button)
+      }
+    }
+
+    let editing, timer
+    function edit(item) {
+      editing = item
+      $('heading').textContent = item ? '予定を編集' : '予定を追加'
+      $('remove').hidden = !item
+      title.value = item?.title || ''
+      date.value = item?.date || key(selected)
+      start.value = item?.start || '09:00'
+      end.value = item?.end || '09:30'
+      title.setCustomValidity('')
+      end.setCustomValidity('')
+      editor.showModal()
+    }
+    function finish(day, message) {
+      deletion.close()
+      editor.close()
+      select(day, true)
+      $('notice').textContent = message
+      clearTimeout(timer)
+      timer = setTimeout(() => { $('notice').textContent = '' }, 2000)
+    }
+    $('add').onclick = () => edit(null)
+    $('cancel').onclick = () => editor.close()
+    title.oninput = () => title.setCustomValidity('')
+    start.oninput = end.oninput = () => end.setCustomValidity('')
+    editor.querySelector('form').onsubmit = event => {
+      event.preventDefault()
+      if (!title.value.trim()) {
+        title.setCustomValidity('予定名を入力してください。')
+        title.reportValidity()
+        return
+      }
+      if (end.valueAsNumber <= start.valueAsNumber) {
+        end.setCustomValidity('開始時刻より後の時刻を選んでください。')
+        end.reportValidity()
+        return
+      }
+      const item = { title: title.value.trim(), date: date.value, start: start.value, end: end.value }
+      if (editing) Object.assign(editing, item)
+      else events.push(item)
+      finish(date.valueAsDate, '予定を保存しました')
+    }
+    $('remove').onclick = () => {
+      $('subject').textContent = editing.title
+      deletion.showModal()
+    }
+    $('confirm').onclick = () => {
+      events.splice(events.indexOf(editing), 1)
+      finish(selected, '予定を削除しました')
+    }
+    select(selected)
+  </script>
+</body>
+</html>

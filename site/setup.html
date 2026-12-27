@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+  <title>プロジェクトの設定 · Mono</title>
+  <link rel="stylesheet" href="./mono.css">
+  <style>
+    body { margin: 0; background: var(--mono-subtle); }
+    main { --mono-content-max: 39rem; padding-block: clamp(1rem, 4vh, 3rem); }
+    #setup { gap: clamp(1rem, 3vw, 1.5rem); }
+    h1 { margin: 0; font-size: clamp(1.25rem, 7vw, var(--mono-xl)); letter-spacing: -.04em; line-height: 1.25; }
+    h2:focus { outline: none; }
+    .title { gap: .5rem; }
+    .mono-steps { margin-block: .25rem; }
+    .mono-tags:empty, [hidden] { display: none !important; }
+    .tag-entry { display: flex; gap: .5rem; }
+    .tag-entry button { flex: none; }
+    .actions { justify-content: space-between; border-top: 1px solid var(--mono-border); padding-top: 1rem; }
+    #next { margin-inline-start: auto; }
+    #sizes { max-width: 13rem; }
+    #notice, small { font-size: var(--mono-xs); color: var(--mono-muted); }
+    #notice { text-align: center; }
+    fieldset legend { padding: 0 0 .5rem; }
+    @media (max-width: 360px) {
+      main { --mono-gutter: .5rem; }
+      .actions .mono-button { padding-inline: .75rem; }
+    }
+  </style>
+</head>
+<body>
+  <main class="mono-container mono-stack">
+    <form id="setup" class="mono-card" novalidate>
+      <div class="title mono-stack">
+        <h1>プロジェクトの設定</h1>
+        <span class="mono-muted">入力した設定を JSON ファイルに保存します。</span>
+      </div>
+      <ol class="mono-steps" aria-label="設定の手順">
+        <li aria-current="step">基本</li>
+        <li>詳細</li>
+        <li>確認</li>
+      </ol>
+      <div class="mono-error-list" id="issues" tabindex="-1" hidden>
+        <strong>入力を確認してください</strong>
+        <ul></ul>
+      </div>
+      <section class="mono-stack">
+        <h2 class="mono-heading" tabindex="-1">基本情報</h2>
+        <label class="mono-field">
+          <span class="mono-row">プロジェクト名 <span class="mono-count" id="count">0 / 40</span></span>
+          <input id="name" class="mono-input" autocomplete="off" required placeholder="例　春の展示会" aria-describedby="count">
+        </label>
+        <fieldset class="mono-field">
+          <legend>利用範囲</legend>
+          <label class="mono-option-card">
+            <input type="radio" name="scope" value="personal" checked>
+            <span><strong>個人</strong><small>自分だけで管理します。</small></span>
+          </label>
+          <label class="mono-option-card">
+            <input type="radio" name="scope" value="team">
+            <span><strong>チーム</strong><small>複数人で作業します。</small></span>
+          </label>
+        </fieldset>
+        <label id="sizes" class="mono-field" hidden>メンバー数
+          <span class="mono-input-group"><input id="members" type="number" step="1" min="2" max="100" value="3" required>人</span>
+        </label>
+      </section>
+      <section class="mono-stack" hidden>
+        <h2 class="mono-heading" tabindex="-1">詳細設定</h2>
+        <label class="mono-field">分類
+          <select id="category" class="mono-input">
+            <option>企画</option><option>デザイン</option><option>開発</option><option>運用</option><option>その他</option>
+          </select>
+        </label>
+        <div class="mono-field">
+          <label for="tag">タグ（任意）</label>
+          <div class="tag-entry">
+            <input id="tag" class="mono-input" aria-describedby="tag-hint" placeholder="例　展示会">
+            <button id="add" type="button" class="mono-button mono-button--outline">追加</button>
+          </div>
+          <small id="tag-hint">1 件 16 文字まで、最大 5 件です。</small>
+          <ul id="tags" class="mono-tags" aria-live="polite" aria-label="追加したタグ"></ul>
+        </div>
+        <label class="mono-switch"><input type="checkbox" role="switch" id="archive" checked>完了後にアーカイブする</label>
+      </section>
+      <section class="mono-stack" hidden>
+        <h2 class="mono-heading" tabindex="-1">設定の確認</h2>
+        <dl class="mono-description" id="summary"></dl>
+        <button class="mono-button mono-button--outline" type="button" id="edit">基本情報を修正</button>
+      </section>
+      <div class="mono-row actions">
+        <button type="button" class="mono-button mono-button--ghost" id="back" hidden>戻る</button>
+        <button type="submit" class="mono-button" id="next">次へ →</button>
+      </div>
+    </form>
+    <span id="notice" role="status">入力内容は外部に送信しません。</span>
+  </main>
+  <script>
+    const $ = id => document.getElementById(id)
+    const form = $('setup')
+    const pages = [...form.querySelectorAll('section')]
+    const steps = [...document.querySelectorAll('.mono-steps li')]
+    const tags = []
+    let page = 0
+
+    const team = () => form.elements.scope.value === 'team'
+    function values() {
+      return {
+        name: $('name').value.trim(),
+        scope: form.elements.scope.value,
+        members: team() ? $('members').valueAsNumber : 1,
+        category: $('category').value,
+        tags,
+        archive: $('archive').checked,
+      }
+    }
+
+    function review() {
+      const data = values()
+      $('summary').replaceChildren()
+      for (const [label, value] of [
+        ['プロジェクト名', data.name], ['利用範囲', team() ? 'チーム（' + data.members + ' 人）' : '個人'],
+        ['分類', data.category], ['タグ', tags.join('、') || 'なし'], ['アーカイブ', data.archive ? '有効' : '無効'],
+      ]) {
+        const dt = document.createElement('dt'), dd = document.createElement('dd')
+        dt.textContent = label
+        dd.textContent = value
+        $('summary').append(dt, dd)
+      }
+    }
+
+    function errors(items = []) {
+      form.querySelectorAll('[aria-invalid]').forEach(input => input.removeAttribute('aria-invalid'))
+      const list = $('issues').querySelector('ul')
+      list.replaceChildren()
+      $('issues').hidden = !items.length
+      for (const [id, text] of items) {
+        $(id).setAttribute('aria-invalid', 'true')
+        const item = document.createElement('li'), link = document.createElement('a')
+        link.href = '#' + id
+        link.onclick = event => { event.preventDefault(); $(id).focus() }
+        link.textContent = text
+        item.append(link)
+        list.append(item)
+      }
+      if (items.length) $('issues').focus()
+    }
+
+    function show(index) {
+      page = index
+      errors()
+      for (const [i, panel] of pages.entries()) {
+        panel.hidden = i !== index
+        if (i === index) steps[i].setAttribute('aria-current', 'step')
+        else steps[i].removeAttribute('aria-current')
+        steps[i].toggleAttribute('data-done', i < index)
+      }
+      $('notice').textContent = '入力内容は外部に送信しません。'
+      $('back').hidden = index === 0
+      $('next').textContent = ['次へ →', '確認へ →', 'JSON を保存'][index]
+      if (index === 2) review()
+      pages[index].querySelector('h2').focus({ preventScroll: true })
+      window.scrollTo(0, 0)
+    }
+
+    function renderTags() {
+      $('tags').replaceChildren()
+      for (const [i, tag] of tags.entries()) {
+        const item = document.createElement('li'), button = document.createElement('button')
+        item.textContent = tag
+        button.type = 'button'
+        button.textContent = '×'
+        button.setAttribute('aria-label', tag + ' を削除')
+        button.onclick = () => {
+          tags.splice(i, 1)
+          renderTags()
+          errors()
+          const next = $('tags').children[i]
+          if (next) next.querySelector('button').focus()
+          else $('tag').focus()
+        }
+        item.append(button)
+        $('tags').append(item)
+      }
+    }
+
+    function addTag() {
+      const tag = $('tag').value.trim()
+      let problem = ''
+      if (!tag) problem = 'タグを入力してください。'
+      else if (Array.from(tag).length > 16) problem = 'タグは 16 文字以内で入力してください。'
+      else if (tags.includes(tag)) problem = '同じタグが追加されています。'
+      else if (tags.length >= 5) problem = 'タグは 5 件まで追加できます。'
+      if (problem) {
+        errors([['tag', problem]])
+        return false
+      }
+      tags.push(tag)
+      renderTags()
+      errors()
+      $('tag').value = ''
+      $('tag').focus()
+      return true
+    }
+
+    $('name').oninput = () => {
+      const length = Array.from($('name').value).length
+      $('count').textContent = length + ' / 40'
+      $('count').toggleAttribute('data-over', length > 40)
+    }
+    form.onchange = () => {
+      $('sizes').hidden = !team()
+      if (!team() && $('members').hasAttribute('aria-invalid')) errors()
+    }
+    $('add').onclick = addTag
+    $('tag').onkeydown = event => {
+      if (event.key === 'Enter' && !event.isComposing && event.keyCode !== 229) {
+        event.preventDefault()
+        addTag()
+      }
+    }
+    $('edit').onclick = () => show(0)
+    $('back').onclick = () => show(page - 1)
+    form.onsubmit = event => {
+      event.preventDefault()
+      if (page === 0) {
+        const issues = []
+        if (!$('name').value.trim() || Array.from($('name').value).length > 40) issues.push(['name', '名前は 1〜40 文字で入力してください。'])
+        if (team() && !$('members').validity.valid) issues.push(['members', '人数は 2〜100 の整数で入力してください。'])
+        if (issues.length) return errors(issues)
+        return show(1)
+      }
+      if (page === 1) {
+        if ($('tag').value.trim() && !addTag()) return
+        return show(2)
+      }
+      const link = document.createElement('a')
+      link.download = 'project.json'
+      link.href = URL.createObjectURL(new Blob([JSON.stringify(values(), null, 2)], { type: 'application/json' }))
+      link.click()
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+      $('notice').textContent = 'project.json のダウンロードを開始しました。'
+    }
+  </script>
+</body>
+</html>
