@@ -22,7 +22,7 @@ export function subset(css, markup) {
   // preserve light and dark definitions, plus variables used by pattern HTML.
   const used = new Set()
   const dependencies = text => {
-    for (const [, name] of text.matchAll(/var\((--mono-[\w-]+)/g)) used.add(name)
+    for (const [, name] of text.matchAll(/var\(\s*(--mono-[\w-]+)/gi)) used.add(name)
   }
   dependencies(scoped + rules + markup)
   const tokens = [...scoped.matchAll(/^  (--mono-[\w-]+): (.+);$/gm)]
@@ -36,4 +36,10 @@ export function subset(css, markup) {
 
 export function componentCSS(css, parts) {
   return subset(css, parts.flatMap(part => Object.values(part.examples)).join('\n'))
+}
+
+export function inlineStyles(css, html) {
+  const link = '<link rel="stylesheet" href="./mono.css">'
+  if (!html.includes(link)) throw new Error('Missing local stylesheet')
+  return html.replace(link, () => `<style data-mono-styles>\n${subset(css, html)}</style>`)
 }

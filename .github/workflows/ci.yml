@@ -43,10 +43,13 @@ jobs:
       - name: Check the design system and documentation
         run: node scripts/check.mjs
 
+      - name: Build standalone examples and component stylesheets
+        run: node scripts/pages.mjs "$RUNNER_TEMP/mono-pages"
+
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         if: github.ref == 'refs/heads/main'
         with:
-          path: site/
+          path: ${{ runner.temp }}/mono-pages
 
   deploy:
     if: github.ref == 'refs/heads/main'

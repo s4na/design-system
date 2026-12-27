@@ -1,10 +1,15 @@
 import { groups, parts } from './catalog.js'
 import { icon } from './icons.js'
-import { codeBlock, guide, tokens, widthOption } from './docs.js'
-import { customize, savePart } from './downloads.js'
+import { codeBlock, guide, showTokens, widthOption } from './docs.js'
+import { customize, savePart, selectionLink } from './downloads.js'
 import { patterns, patternSection, selectPattern, syncTheme } from './patterns.js'
 
-const main = document.querySelector('main')
+const app = document.querySelector('main')
+// Keep live examples mounted while reading component details or the guide.
+const overview = document.createElement('div')
+const reference = document.createElement('div')
+app.append(overview, reference)
+let main
 const menu = document.querySelector('.menu')
 const dialog = document.querySelector('.search-dialog')
 const query = dialog.querySelector('input')
@@ -31,6 +36,10 @@ function home() {
   <section id="components" tabindex="-1">
     <div class="controls">
       <h2>Components <span aria-live="polite"></span></h2>
+      <label class="gallery-search">
+        ${icon('search', 17)}
+        <input aria-label="部品を検索" type="search" placeholder="名前・用途・クラスで検索">
+      </label>
       <div class="filters" role="group" aria-label="カテゴリー">
         ${groups.map(label => `<button data-group="${label}">${label}</button>`).join('')}
       </div>
@@ -44,6 +53,7 @@ function home() {
     </div>
     <div id="gallery"></div>
   </section>`
+  main.querySelector('.gallery-search input').oninput = showGallery
   main.querySelector('.category').onchange = e => {
     group = e.target.value
     showGallery()
@@ -53,7 +63,12 @@ function home() {
 
 function showGallery() {
   const gallery = main.querySelector('#gallery')
-  const visible = parts.filter(p => group === groups[0] || p.group === group)
+  const query = main.querySelector('.gallery-search input').value.trim().toLowerCase()
+  const visible = parts.filter(p => {
+    if (group !== groups[0] && p.group !== group) return false
+    const classes = Object.values(p.examples).join(' ').match(/mono-[\w-]+/g) || []
+    return [p.name, p.label, p.id, p.group, ...classes].join(' ').toLowerCase().includes(query)
+  })
   main.querySelector('.controls h2 span').textContent = visible.length
   main.querySelector('.category').value = group
   main.querySelectorAll('[data-group]').forEach(b => b.setAttribute('aria-pressed', b.dataset.group === group))
@@ -61,8 +76,16 @@ function showGallery() {
   gallery.className = layout
   gallery.innerHTML = visible.map(p => `<article class="tile">
     <div class="sample sample-${p.id}" inert>${p.thumbnail}</div>
-    <a href="#component/${p.id}">${p.name}<span>${p.label}</span>${icon('diagonal', 16)}</a>
-  </article>`).join('')
+    <a href="#component/${p.id}"><strong>${p.name}</strong><span>${p.label}</span>${icon('diagonal', 16)}</a>
+  </article>`).join('') || '<div class="mono-empty"><strong>一致する部品がありません</strong><button class="mono-button mono-button--outline" type="button">条件を解除</button></div>'
+  const clear = gallery.querySelector(':scope > .mono-empty button')
+  if (clear) clear.onclick = () => {
+    group = groups[0]
+    const input = main.querySelector('.gallery-search input')
+    input.value = ''
+    input.focus()
+    showGallery()
+  }
 }
 
 function detail(part) {
@@ -74,7 +97,7 @@ function detail(part) {
     <p class="lead">${part.guidance}</p>
     <div class="part-actions">
       <button class="mono-button save-part" type="button">${icon('download', 16)} この部品の CSS</button>
-      <a href="#customize">複数の部品を選ぶ</a>
+      <a href="${selectionLink(part.id)}">この部品を含めて選ぶ</a>
       ${pattern ? `<a href="#patterns/${pattern.id}">${pattern.name} で試す ${icon('right', 15)}</a>` : ''}
     </div>
     ${variants.length > 1 ? `<div class="filters" role="group" aria-label="バリエーション">
@@ -84,6 +107,11 @@ function detail(part) {
     <div class="demo" id="preview"></div>
     ${codeBlock('', 'HTML', 'source')}
     <p class="tip">保存した mono-${part.id}.css を <a href="#guide">導入ガイド</a>の手順で読み込み、HTML を貼り付けてください。全体版や選択版にこの部品が含まれる場合は、HTML だけで使えます。</p>
+    <details class="guide-full">
+      <summary>この部品の CSS を URL から読み込む</summary>
+      ${codeBlock(`<link rel="stylesheet" href="https://s4na.github.io/design-system/css/${part.id}.css">`)}
+      <p>この URL は最新版を指します。バージョンを固定するには、CSS を保存して自分のサイトから配信します。</p>
+    </details>
   </article>`
   main.querySelector('.save-part').onclick = () => savePart(part).catch(() => notify('CSS を保存できませんでした'))
   function preview(key) {
@@ -107,20 +135,29 @@ function detail(part) {
 
 function route() {
   notice.textContent = ''
-  const hash = location.hash
+  const hash = location.hash.split('?')[0]
   const part = parts.find(p => hash === `#component/${p.id}`)
   const pattern = patterns.find(p => hash === '#patterns/' + p.id || (p === patterns[0] && hash === '#patterns'))
   const titles = { '#tokens': 'Tokens', '#guide': 'Guide', '#customize': 'Build CSS', '#components': 'Components' }
   const title = part?.name || pattern?.name || titles[hash]
   document.title = title ? `${title} · Mono Design System` : 'Mono Design System'
 
+  const showDocs = !!part || ['#tokens', '#guide', '#customize'].includes(hash)
+  // Hidden radio inputs and datalists still participate in document-wide groups.
+  // Recreate only the inert thumbnails, never the running example frames.
+  if (showDocs) overview.querySelector('#gallery')?.replaceChildren()
+  overview.hidden = showDocs
+  reference.hidden = !showDocs
+  main = showDocs ? reference : overview
+  if (!showDocs) reference.replaceChildren()
   if (part) detail(part)
-  else if (hash === '#tokens') main.innerHTML = tokens()
+  else if (hash === '#tokens') showTokens(main)
   else if (hash === '#guide') main.innerHTML = guide()
   else if (hash === '#customize') customize(main)
   else {
     const mounted = main.querySelector('#patterns')
     if (!mounted) home()
+    else if (!main.querySelector('#gallery').childElementCount) showGallery()
     if (!mounted || pattern) selectPattern(pattern || patterns[0], parts, notify)
   }
 
@@ -139,7 +176,7 @@ function route() {
 function setTheme(mode) {
   const dark = mode === 'dark'
   document.documentElement.dataset.monoTheme = dark ? 'dark' : 'light'
-  main.querySelectorAll('#patterns iframe').forEach(syncTheme)
+  overview.querySelectorAll('#patterns iframe').forEach(syncTheme)
   theme.innerHTML = icon(dark ? 'sun' : 'moon', 20)
   theme.title = dark ? 'ライトテーマ' : 'ダークテーマ'
   theme.setAttribute('aria-label', theme.title + 'に切り替える')
@@ -205,7 +242,7 @@ try { setTheme(localStorage.getItem('mono-theme')) } catch { setTheme('light') }
 theme.onclick = () => {
   setTheme(document.documentElement.dataset.monoTheme === 'dark' ? 'light' : 'dark')
   try { localStorage.setItem('mono-theme', document.documentElement.dataset.monoTheme) } catch { /* storage disabled */ }
-  if (location.hash === '#tokens') main.innerHTML = tokens()
+  if (location.hash === '#tokens') showTokens(main)
 }
 
 document.querySelector('.search-trigger').onclick = openSearch
@@ -258,7 +295,7 @@ document.addEventListener('click', e => {
   if (button.dataset.view) { layout = button.dataset.view; showGallery() }
 })
 
-main.addEventListener('submit', e => {
+app.addEventListener('submit', e => {
   if (e.target.method === 'dialog') return
   e.preventDefault()
   notify('フォームの入力例です。送信は行いません。')

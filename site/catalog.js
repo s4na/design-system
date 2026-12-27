@@ -1,4 +1,6 @@
+import { formParts } from './forms.js'
 import { icon } from './icons.js'
+import { calendarParts, dashboardParts } from './data.js'
 import { modernParts } from './modern.js'
 
 // Each example is both the live demo and the HTML copied by the reader.
@@ -6,7 +8,7 @@ function part(id, name, label, group, guidance, examples, thumbnail) {
   return { id, name, label, group, guidance, examples, thumbnail: thumbnail ?? Object.values(examples)[0] }
 }
 
-export const groups = ['すべて', 'チャット', 'アプリ', '入力', '表示', 'ナビゲーション', 'フィードバック']
+export const groups = ['すべて', 'チャット', 'アプリ', 'データ', '日程', '入力', '表示', 'ナビゲーション', 'フィードバック']
 
 const emailInput = `<label class="mono-input-icon">
   ${icon('mail', 17)}
@@ -16,6 +18,9 @@ const emailInput = `<label class="mono-input-icon">
 
 export const parts = [
   ...modernParts(part),
+  ...dashboardParts(part),
+  ...calendarParts(part),
+  ...formParts(part),
   part('button', 'Button', 'ボタン', '入力',
     '画面で最も優先する操作に塗りつぶしたボタンを使います。フォームを送信しない場合は type="button" を指定します。', {
       基本: `<button class="mono-button" type="button">Primary</button>

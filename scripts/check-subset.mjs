@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { parts } from '../site/catalog.js'
-import { componentCSS, subset } from '../site/subset.js'
+import { componentCSS, inlineStyles, subset } from '../site/subset.js'
 
 const site = new URL('../site/', import.meta.url)
 const css = readFileSync(new URL('mono.css', site), 'utf8')
@@ -57,12 +57,19 @@ const boardCSS = componentCSS(css, boardWithAvatar)
 check('board + avatar', boardWithAvatar.flatMap(part => Object.values(part.examples)).join('\n'), boardCSS)
 assert(boardCSS.includes('.mono-task .mono-avatar'), 'Missing avatar sizing inside board tasks')
 
+const inline = subset(css, '<div class="mono-stack" style="box-shadow:VAR( --mono-shadow )"></div>')
+assert.equal(inline.match(/--mono-shadow:/g)?.length, 2, 'Preserve both themes for tokens used in inline CSS')
+assert(!inline.includes('.mono-button'), 'Scanning stack markup should not emit button styles')
+
 const reordered = [...parts].reverse().concat(parts[0])
 assert(componentCSS(css, parts) === componentCSS(css, reordered), 'Export depends on order or repeated choices')
 
 const examples = readdirSync(site).filter(file => file.endsWith('.html') && file !== 'index.html')
 for (const file of examples) {
   const markup = readFileSync(new URL(file, site), 'utf8')
-  check(file, markup, subset(css, markup))
+  const styles = subset(css, markup)
+  check(file, markup, styles)
+  const standalone = inlineStyles(css, markup)
+  assert(standalone.includes(styles) && !standalone.includes('href="./mono.css"'), file + ': missing embedded CSS')
 }
 console.log(`PASS: CSS subsets for ${parts.length} components and ${examples.length} standalone examples`)

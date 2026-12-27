@@ -137,12 +137,20 @@ function smoke(exampleControl) {
       expect(choices.length === routes.length, 'Build CSS should list every component')
       document.querySelector('.options [value="button"]').click()
       expect(command.textContent === 'node scripts/export.mjs button > mono.custom.css', 'Wrong export command')
+      expect(location.hash === '#customize?parts=button', 'Cannot share the CSS selection')
       document.querySelector('.chosen-only').click()
       expect(document.querySelectorAll('.options label:not([hidden])').length === 1, 'Filter lost the selection')
       document.querySelector('.clear').click()
       expect(document.querySelector('.build').disabled, 'Do not allow empty CSS downloads')
+      await visit('#customize?parts=input,button')
+      expect(document.querySelectorAll('.options input:checked').length === 2, 'Missing shared selection')
       const guide = await visit('#guide')
       const tokens = await visit('#tokens')
+      const radius = document.querySelector('.token-controls [name=radius]')
+      radius.value = '24'
+      radius.dispatchEvent(new Event('input'))
+      expect(getComputedStyle(document.querySelector('.token-preview button')).borderRadius === '24px',
+        'Token preview did not update')
       const gallery = await visit('#components')
       expect(guide && tokens && new Set([guide, tokens, gallery]).size === 3, 'Guide or tokens page missing')
       expect(document.querySelector('#gallery'), 'Cannot return to the gallery')
@@ -156,6 +164,9 @@ function smoke(exampleControl) {
 const mime = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml' }
 const examples = {
   'chat.html': '.mono-composer textarea',
+  'dashboard.html': '#rows input',
+  'setup.html': '#setup #name',
+  'calendar.html': '.mono-calendar button[aria-pressed="true"]',
   'inbox.html': '.mono-notification',
   'settings.html': '[role="switch"]',
   'board.html': '.mono-task',

@@ -2,19 +2,22 @@
 
 [カタログ](https://s4na.github.io/design-system/) · [導入ガイド](https://s4na.github.io/design-system/#guide) · [デザイントークン](https://s4na.github.io/design-system/#tokens) · [CSS を選ぶ](https://s4na.github.io/design-system/#customize) · [全体版 CSS](https://s4na.github.io/design-system/mono.css)
 
-Mono は白と黒を基調にしたレスポンシブなデザインシステムです。ボタンやフォームからチャットの入力欄、コマンドパレットまで、54 種類の部品を収録しています。HTML から CSS を 1 ファイル読み込むだけで使えます。JavaScript、外部フォント、パッケージのインストール、ビルドは不要です。
+Mono は白と黒を基調にしたレスポンシブなデザインシステムです。ボタンやフォームからチャットの入力欄、コマンドパレットまで、70 種類の部品を収録しています。HTML から CSS を 1 ファイル読み込むだけで使えます。JavaScript、外部フォント、パッケージのインストール、ビルドは不要です。
 
-## 5 つの画面例を試す
+## 8 つの画面例を試す
 
 | 画面 | 試せる操作 |
 | --- | --- |
-| [チャット](https://s4na.github.io/design-system/#patterns/chat) | メモや添付したテキストをチェックリストに変換します。途中で止めたり、再編集したり、会話を Markdown で保存したりできます。 |
+| [チャット](https://s4na.github.io/design-system/#patterns/chat) | メモや添付したテキストをチェックリストに変換します。回答の形式変更、停止、再編集、Markdown 保存、履歴の検索、改名、削除の取り消しができます。 |
+| [ダッシュボード](https://s4na.github.io/design-system/#patterns/dashboard) | 記事のサンプルデータを期間別に集計します。検索や並べ替えの後、複数ページから選んだ行を CSV で保存できます。 |
+| [カレンダー](https://s4na.github.io/design-system/#patterns/calendar) | キーボードやタップで日付を選び、予定を追加、変更、削除できます。 |
+| [フォーム](https://s4na.github.io/design-system/#patterns/setup) | 入力と確認を行き来し、プロジェクトの設定を JSON ファイルに保存できます。 |
 | [受信トレイ](https://s4na.github.io/design-system/#patterns/inbox) | 未読の通知だけを表示し、詳細を開いて既読と未読を切り替えます。スマートフォンでは一覧と詳細を別々に表示します。 |
 | [カンバン](https://s4na.github.io/design-system/#patterns/board) | タスクを追加し、担当者を変更します。ドラッグでカードを移動できるほか、編集画面からも進捗を変更できます。 |
 | [ファイル管理](https://s4na.github.io/design-system/#patterns/files) | ファイルを選択して検索や並べ替えを試せます。画面内で `⌘ K` または `Ctrl K` を押すと操作を検索できます。ファイルの内容は読み取りません。 |
 | [設定](https://s4na.github.io/design-system/#patterns/settings) | プロフィールの編集や入力エラーの表示、通知のオン・オフを試せます。実際の通知は届きません。 |
 
-画面例はブラウザー内の JavaScript で動きます。入力内容やファイルは外部に送信せず、再読み込みすると初期状態に戻ります。チャットは改行や読点でメモを区切って整形します。AI や外部 API は使いません。
+画面例はブラウザー内の JavaScript で動きます。入力内容やファイルは外部に送信せず、ガイドや部品の詳細から戻ると作業中の画面を再表示します。再読み込みすると初期状態に戻ります。チャットは改行や読点でメモを区切って整形します。AI や外部 API は使いません。
 
 PC では画面例の上にある端末アイコンから、表示領域いっぱいの幅、タブレット幅（768px）、スマートフォン幅（390px）を試せます。
 
@@ -22,7 +25,7 @@ PC では画面例の上にある端末アイコンから、表示領域いっ�
 
 ## 使い始める
 
-[全体版の mono.css](https://s4na.github.io/design-system/mono.css) を保存し、同じフォルダーの HTML から読み込みます。
+[Build CSS](https://s4na.github.io/design-system/#customize?parts=card,switch) から Card と Switch を選んだ CSS を保存します。次の HTML と同じフォルダーに置いてください。
 
 ```html
 <!doctype html>
@@ -31,7 +34,7 @@ PC では画面例の上にある端末アイコンから、表示領域いっ�
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Mono の使用例</title>
-    <link rel="stylesheet" href="./mono.css">
+    <link rel="stylesheet" href="./mono.custom.css">
   </head>
   <body>
     <div class="mono-card">
@@ -47,11 +50,18 @@ PC では画面例の上にある端末アイコンから、表示領域いっ�
 
 [コンポーネント一覧](https://s4na.github.io/design-system/#components)で部品を選ぶと、見た目や状態を試して HTML をコピーできます。フォームの送信先や、ボタンを押したときの処理はアプリ側で指定します。Popover などの操作にはブラウザー標準の機能を使います。
 
-試すだけなら、`href="https://s4na.github.io/design-system/mono.css"` でも読み込めます。配信内容は `main` の更新に合わせて変わるため、同じバージョンを使い続けたい場合はファイルを保存してください。
+全体版を使うときは [mono.css](https://s4na.github.io/design-system/mono.css) を保存して `href="./mono.css"` に変更します。配信内容は `main` の更新に合わせて変わるため、同じバージョンを使い続けたい場合はファイルを保存してください。
 
 ## 必要な部品だけを使う
 
-[CSS を選ぶ](https://s4na.github.io/design-system/#customize)で使う部品にチェックを入れると、ファイルサイズと生成コマンドが表示されます。「CSS を保存」で `mono.custom.css` を保存し、上の例の `href` を `./mono.custom.css` に変えてください。1 種類だけなら部品の詳細ページから「この部品の CSS」で保存できます。
+[CSS を選ぶ](https://s4na.github.io/design-system/#customize)で使う部品にチェックを入れると、ファイルサイズと生成コマンドが表示されます。「CSS を保存」で `mono.custom.css` を取得できます。「URL をコピー」で同じ選択を共有できます。1 種類だけなら部品の詳細ページから「この部品の CSS」で保存できます。
+
+1 部品だけなら、直接読み込むこともできます。次の例ではボタン用の CSS だけを取得します。ファイル名には部品 ID を使います。
+
+```html
+<link rel="stylesheet" href="https://s4na.github.io/design-system/css/button.css">
+<button class="mono-button" type="button">保存</button>
+```
 
 リポジトリのルートから Node.js 22.12 以降で同じ CSS を生成できます。最初のコマンドで部品の ID を確認し、次のコマンドで上の通知設定に使う 2 種類を書き出します。
 
@@ -62,9 +72,21 @@ node scripts/export.mjs card switch > mono.custom.css
 
 出力には選んだ部品の使用例で使うクラス、その部品のバリエーション、必要な CSS 変数が含まれます。各部品の CSS を別々に読み込むと共通の設定が重複するので、複数使う場合はまとめて生成してください。
 
+### 既存の HTML から CSS を抽出する
+
+Build CSS の「HTML から CSS を作る」にコードを貼り付けるか、CLI で HTML ファイルを指定します。標準入力には `-` を使います。
+
+```sh
+node scripts/export.mjs --from index.html account.html > mono.custom.css
+```
+
+文字列として書かれた `mono-` から始まるクラス名を拾います。コメント中のクラスも含む場合があります。動的なクラス名は完全な名前を列挙してください。入力コードを実行したり、外部へ送信したりする処理はありません。
+
 ## 見た目を変える
 
-クラスには `mono-`、CSS 変数には `--mono-` を付けています。既存のページ全体をリセットしません。次の例では背景色と文字色をページ全体に適用し、ボタンや入力欄の角を小さくします。`mono.css` の後に書いてください。
+[Tokens](https://s4na.github.io/design-system/#tokens) で文字サイズ、余白、角丸、操作領域を調整し、プレビューに使った CSS をコピーできます。
+
+クラスには `mono-`、CSS 変数には `--mono-` を付けています。既存のページ全体をリセットしません。次の例では背景色と文字色をページ全体に適用し、ボタンや入力欄の角を小さくします。読み込んだ CSS の後に書いてください。
 
 ```css
 :root {
@@ -116,9 +138,9 @@ Node.js 22.12 以降と Chrome を用意し、次のコマンドで検証しま�
 node scripts/check.mjs
 ```
 
-全体版と部品ごとに生成した CSS の外部参照やライセンス、使用例に必要なクラスと変数を確認します。Chrome では幅 320px、768px、1280px でカタログと 5 つの画面例を表示し、折り返しやテーマの切り替え、ページ遷移を検証します。
+全体版と部品ごとに生成した CSS の外部参照やライセンス、使用例に必要なクラスと変数を確認します。Chrome では幅 320px、768px、1280px でカタログと 8 つの画面例を表示し、折り返しやテーマの切り替え、ページ遷移を検証します。
 
-[GitHub Actions](.github/workflows/ci.yml) は PR と `main` の更新時にこの検証と `actionlint`、`ghalint` を実行します。`main` で検証に成功すると `site/` が GitHub Pages に公開されます。
+[GitHub Actions](.github/workflows/ci.yml) は PR と `main` の更新時にこの検証と `actionlint`、`ghalint` を実行します。`node scripts/pages.mjs <新しい出力先>` で配信用のファイルを生成します。各画面には必要な CSS だけを埋め込み、部品ごとの CSS は `css/` に出力します。`main` で検証に成功すると生成したファイルが GitHub Pages に公開されます。
 
 ## ライセンス
 

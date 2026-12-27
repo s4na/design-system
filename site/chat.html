@@ -14,16 +14,52 @@
     .brand { font-size: 1.1rem; letter-spacing: -.04em; margin-bottom: .5rem; }
     #history { min-height: 4rem; overflow-y: auto; padding: 4px; margin: -4px; }
     #history button { width: 100%; }
+    #search { background: transparent; border-color: var(--mono-border); }
+    #search:focus { background: var(--mono-bg); }
+    #search::-webkit-search-cancel-button { filter: grayscale(1); }
     #recent, #privacy, #hint { font-size: var(--mono-xs); color: var(--mono-muted); }
-    #recent { margin: 1rem 0 0; }
+    #recent { margin: .5rem 0 0; }
     #privacy { margin-top: auto; padding-top: 1rem; }
     .mono-toolbar { padding-inline: clamp(.75rem, 2vw, 1.5rem); }
     .mono-thread, #dock { padding-inline: max(1rem, (100% - 42rem) / 2); }
-    #dock { padding-bottom: max(.75rem, env(safe-area-inset-bottom)); }
+    #dock { position: relative; padding-bottom: max(.75rem, env(safe-area-inset-bottom)); }
+    #latest {
+      position: absolute;
+      inset: auto 0 calc(100% + .6rem);
+      margin-inline: auto;
+      border-radius: 50%;
+      box-shadow: var(--mono-shadow);
+    }
+    #changes { justify-content: end; gap: .5rem; }
+    #delete { margin-inline-end: auto; }
+    #undo-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--mono-subtle);
+      padding: .25rem;
+      gap: .5rem;
+      font-size: var(--mono-xs);
+    }
+    #undo { text-decoration: underline; text-underline-offset: 3px; }
     #hint { margin: .5rem 0 0; text-align: center; }
     #error { margin: .25rem 0; }
     #error:empty { display: none; }
     .bot { color: var(--mono-bg); background: var(--mono-fg); }
+    .reply-header { display: flex; align-items: center; justify-content: space-between; gap: .25rem; }
+    .reply-header select {
+      border: 0;
+      border-radius: var(--mono-radius);
+      color: var(--mono-muted);
+      background: var(--mono-bg);
+      font: inherit;
+      font-size: var(--mono-xs);
+      min-width: 0;
+      min-height: 2rem;
+      cursor: pointer;
+    }
+    .reply-header select:hover { background: var(--mono-subtle); }
+    .reply-header select:focus-visible { outline: 2px solid var(--mono-fg); }
     .tasks { display: grid; gap: .25rem; }
     .tasks label:has(:checked) { color: var(--mono-muted); text-decoration: line-through; }
     .actions { gap: .2rem; }
@@ -33,7 +69,10 @@
     .mono-empty .mono-row { justify-content: center; }
     .mono-code-block { max-height: 13rem; }
     #draft { resize: none; }
-    @media (pointer: coarse) { #hint span { display: none; } }
+    @media (pointer: coarse) {
+      #hint span { display: none; }
+      .reply-header select { min-height: 44px; font-size: max(16px, var(--mono-base)); }
+    }
     @media (max-height: 540px) {
       #log { padding-block: .75rem; gap: 1rem; }
       .tasks { gap: 0; }
@@ -58,7 +97,11 @@
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>
         新しいチャット
       </button>
-      <h2 id="recent">最近のチャット</h2>
+      <label class="mono-input-icon">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg>
+        <input id="search" class="mono-input" type="search" placeholder="チャットを検索" aria-label="タイトルやメモを検索" aria-controls="history" autocomplete="off">
+      </label>
+      <h2 id="recent" aria-live="polite">最近のチャット</h2>
       <nav class="mono-nav" id="history" aria-labelledby="recent"></nav>
       <span id="privacy">入力した内容はこのページ内だけで処理します。再読み込みすると消えます。</span>
     </aside>
@@ -72,9 +115,20 @@
         <button class="mono-button mono-button--icon mono-button--ghost" id="export" aria-label="会話を Markdown で保存" title="Markdown で保存">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
         </button>
+        <button class="mono-button mono-button--icon mono-button--ghost" id="manage" aria-label="チャット名の変更・削除" title="名前の変更・削除" aria-haspopup="dialog">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>
+        </button>
       </header>
+      <div id="undo-bar" hidden>
+        <span role="status" id="removed"></span>
+        <button id="undo" class="mono-button mono-button--small mono-button--ghost">元に戻す</button>
+        <button id="dismiss" class="mono-button mono-button--small mono-button--icon mono-button--ghost" aria-label="削除を確定して閉じる">✕</button>
+      </div>
       <div id="log" class="mono-thread" role="log" aria-label="会話" tabindex="0"></div>
       <div id="dock">
+        <button id="latest" hidden class="mono-button mono-button--icon mono-button--outline" aria-label="最新の回答に移動" title="最新の回答に移動">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16m-7-7 7 7 7-7"/></svg>
+        </button>
         <form id="compose" class="mono-composer">
           <div class="mono-attachment" hidden id="attachment">
             <span></span>
@@ -102,6 +156,20 @@
     </main>
   </div>
   <dialog class="mono-drawer" id="drawer" aria-label="チャット履歴"></dialog>
+  <dialog class="mono-dialog mono-dialog--sheet" id="settings" aria-labelledby="manage-title">
+    <form method="dialog" class="mono-stack">
+      <h2 class="mono-heading" id="manage-title">チャットの管理</h2>
+      <label class="mono-field">
+        <span class="mono-label">チャット名</span>
+        <input id="name" class="mono-input" maxlength="80" required autofocus>
+      </label>
+      <div class="mono-row" id="changes">
+        <button type="button" id="delete" class="mono-button mono-button--ghost">削除</button>
+        <button type="button" id="cancel" class="mono-button mono-button--outline">閉じる</button>
+        <button id="rename" class="mono-button">保存</button>
+      </div>
+    </form>
+  </dialog>
   <div id="notice" class="mono-toast mono-toast--floating" role="status"></div>
   <template id="response">
     <article class="mono-message">
@@ -109,7 +177,7 @@
         <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C13 8 16 11 24 12 16 13 13 16 12 24 11 16 8 13 0 12 8 11 11 8 12 0Z"/></svg>
       </span>
       <div class="mono-message-body">
-        <strong>Mono</strong>
+        <div class="reply-header"><strong>Mono</strong></div>
         <div class="mono-typing" role="status" aria-label="整理中"><i></i><i></i><i></i></div>
         <pre hidden class="mono-code-block" tabindex="0"></pre>
         <div class="mono-row actions" hidden>
@@ -126,7 +194,8 @@
     const $ = id => document.getElementById(id)
     const log = $('log'), draft = $('draft'), drawer = $('drawer'), sidebar = $('sidebar')
     const send = $('send'), arrow = send.firstElementChild
-    const chats = []
+    const search = $('search'), settings = $('settings'), nameInput = $('name')
+    const chats = [], deleted = []
     let current, stop, notification
 
     function element(tag, className, text = '') {
@@ -143,8 +212,8 @@
     }
 
     function update() {
-      $('attachment').hidden = !current.file
-      $('attachment').querySelector('span').textContent = current.file?.name || ''
+      $('attachment').hidden = !current.file && !current.pending
+      $('attachment').querySelector('span').textContent = current.pending ? '読み込み中… ' + current.pending.name : current.file?.name || ''
       send.disabled = !stop && (!!current.pending || (!draft.value.trim() && !current.file))
       send.setAttribute('aria-label', stop ? '停止' : '送信')
       send.replaceChildren(stop ? '■' : arrow)
@@ -155,9 +224,41 @@
       }
     }
 
+    function filterHistory() {
+      const term = search.value.trim().toLowerCase()
+      let count = 0
+      for (const chat of chats) {
+        const matches = text => text.toLowerCase().includes(term)
+        const match = !term || matches(chat.button.textContent) || matches(chat.draft)
+          || chat.messages.some(message => message.classList.contains('mono-message--self') && matches(message.textContent))
+        chat.button.hidden = !match
+        if (match) count++
+      }
+      $('recent').textContent = !term ? '最近のチャット' : count ? '検索結果 ' + count + ' 件' : '一致するチャットがありません'
+    }
+    search.oninput = filterHistory
+    search.onkeydown = event => {
+      if (!event.isComposing && event.keyCode !== 229 && event.key === 'Enter') {
+        event.preventDefault()
+        $('history').querySelector('button:not([hidden])')?.click()
+      }
+    }
+
+    function updateJump() {
+      $('latest').hidden = !current.messages.length || log.scrollHeight - log.clientHeight - log.scrollTop < 64
+    }
+    function jumpToEnd() {
+      log.scrollTop = log.scrollHeight
+      updateJump()
+    }
+    log.onscroll = updateJump
+    new ResizeObserver(updateJump).observe(log)
+    $('latest').onclick = () => { jumpToEnd(); log.focus({ preventScroll: true }) }
+
     function openChat(chat) {
-      stop?.()
       drawer.close()
+      if (chat === current) return
+      stop?.()
       $('error').textContent = ''
       current = chat
       for (const item of chats) item.button.setAttribute('aria-current', item === chat ? 'page' : 'false')
@@ -181,7 +282,7 @@
       draft.value = chat.draft
       $('format').value = chat.format
       update()
-      log.scrollTop = log.scrollHeight
+      jumpToEnd()
     }
 
     function createChat(title = '新しいチャット') {
@@ -191,7 +292,69 @@
       button.onclick = () => openChat(chat)
       chats.unshift(chat)
       $('history').prepend(button)
+      search.value = ''
+      filterHistory()
       openChat(chat)
+      return chat
+    }
+
+    $('manage').onclick = () => {
+      nameInput.value = current.button.textContent
+      nameInput.setCustomValidity('')
+      settings.showModal()
+      nameInput.select()
+    }
+    nameInput.oninput = () => nameInput.setCustomValidity('')
+    settings.querySelector('form').onsubmit = event => {
+      const name = nameInput.value.trim()
+      if (!name) {
+        event.preventDefault()
+        nameInput.setCustomValidity('チャット名を入力してください。')
+        nameInput.reportValidity()
+        return
+      }
+      current.renamed = true
+      current.button.firstChild.textContent = $('title').textContent = name
+      filterHistory()
+    }
+    $('cancel').onclick = () => settings.close()
+    function updateUndo() {
+      $('undo-bar').hidden = !deleted.length
+      $('removed').textContent = deleted.length + ' 件削除しました'
+    }
+    $('delete').onclick = () => {
+      settings.close()
+      const index = chats.indexOf(current)
+      const entry = { chat: current, index }
+      deleted.push(entry)
+      chats.splice(index, 1)
+      current.button.remove()
+      updateUndo()
+      if (chats.length) openChat(chats[index] || chats.at(-1))
+      else entry.placeholder = createChat()
+      filterHistory()
+      $('undo').focus()
+    }
+    $('undo').onclick = () => {
+      const { chat, index, placeholder } = deleted.pop()
+      // Drop the auto-created blank chat only while it is still untouched.
+      if (placeholder && !placeholder.messages.length && !placeholder.renamed &&
+          !placeholder.draft && !placeholder.file && !placeholder.pending) {
+        chats.splice(chats.indexOf(placeholder), 1)
+        placeholder.button.remove()
+      }
+      $('history').insertBefore(chat.button, chats[index]?.button || null)
+      chats.splice(index, 0, chat)
+      search.value = ''
+      filterHistory()
+      updateUndo()
+      openChat(chat)
+      if (!deleted.length) $('manage').focus()
+    }
+    $('dismiss').onclick = () => {
+      deleted.length = 0
+      updateUndo()
+      $('manage').focus()
     }
 
     // This local formatter never uploads messages or files.
@@ -202,18 +365,27 @@
       $('error').textContent = ''
       if (!current.messages.length) {
         log.replaceChildren()
-        if (!instant) current.button.firstChild.textContent = $('title').textContent = items[0].slice(0, 36)
+        if (!instant && !current.renamed) current.button.firstChild.textContent = $('title').textContent = items[0].slice(0, 36)
       }
       const user = element('div', 'mono-message mono-message--self', text)
       user.setAttribute('aria-label', '自分のメモ')
       const reply = $('response').content.firstElementChild.cloneNode(true)
-      const list = element(format === 'check' ? 'div' : format === 'steps' ? 'ol' : 'ul', 'tasks')
+      const selector = $('format').cloneNode(true)
+      selector.removeAttribute('id')
+      selector.dataset.action = 'format'
+      selector.setAttribute('aria-label', '回答の形式')
+      selector.hidden = true
+      selector.value = format
+      reply.querySelector('.reply-header').append(selector)
+      const makeList = () => element(format === 'check' ? 'div' : format === 'steps' ? 'ol' : 'ul', 'tasks')
+      let list = makeList(), checked = []
       const code = reply.querySelector('pre'), actions = reply.querySelector('.actions')
       code.before(list)
       current.messages.push(user, reply)
       log.append(user, reply)
       draft.value = current.draft = ''
       current.file = null
+      filterHistory()
 
       function markdown() {
         return [...list.children].map((row, i) => {
@@ -221,11 +393,32 @@
           return prefix + ' ' + row.textContent
         }).join('\n')
       }
+      function appendItem(item, i) {
+        if (format !== 'check') { list.append(element('li', '', item)); return }
+        const row = element('label', 'mono-choice')
+        const box = element('input', 'mono-check')
+        box.type = 'checkbox'
+        box.checked = !!checked[i]
+        row.append(box, element('span', '', item))
+        list.append(row)
+      }
+      selector.onchange = () => {
+        if (format === 'check') checked = [...list.querySelectorAll('input')].map(box => box.checked)
+        format = selector.value
+        const previous = list
+        list = makeList()
+        list.hidden = !code.hidden
+        items.slice(0, index).forEach(appendItem)
+        previous.replaceWith(list)
+        if (!code.hidden) code.textContent = markdown()
+        updateJump()
+      }
       reply.querySelector('[data-action="code"]').onclick = event => {
         code.textContent = markdown()
         code.hidden = !code.hidden
         list.hidden = !code.hidden
         event.currentTarget.setAttribute('aria-pressed', !code.hidden)
+        updateJump()
       }
       reply.querySelector('[data-action="copy"]').onclick = async () => {
         const value = markdown()
@@ -233,7 +426,7 @@
         catch { window.prompt('Markdown をコピーしてください', value) }
       }
       reply.querySelector('[data-action="edit"]').onclick = () => {
-        if (draft.value || current.file) { notify('編集中のメモを先に送信するか消してください'); return }
+        if (draft.value || current.file || current.pending) { notify('編集中のメモを先に送信するか消してください'); return }
         draft.value = current.draft = text
         $('format').value = current.format = format
         draft.focus()
@@ -245,32 +438,27 @@
         reply.querySelector('.mono-typing').remove()
         if (cancelled) actions.before(element('span', 'mono-muted', '停止しました'))
         actions.hidden = false
+        selector.hidden = !index
         for (const action of ['code', 'copy']) reply.querySelector('[data-action="' + action + '"]').hidden = !index
         reply.output = markdown
         stop = null
         update()
+        updateJump()
       }
       function render() {
         const follow = log.scrollHeight - log.clientHeight - log.scrollTop < 50
         const batch = fast ? items.length : Math.ceil(items.length / 12)
-        for (const item of items.slice(index, index + batch)) {
-          if (format === 'check') {
-            const row = element('label', 'mono-choice')
-            const box = element('input', 'mono-check')
-            box.type = 'checkbox'
-            row.append(box, element('span', '', item))
-            list.append(row)
-          } else list.append(element('li', '', item))
-          index++
-        }
+        const end = Math.min(index + batch, items.length)
+        for (; index < end; index++) appendItem(items[index], index)
         if (index < items.length) timer = setTimeout(render, 110)
         else finish(false)
-        if (follow) log.scrollTop = log.scrollHeight
+        if (follow) jumpToEnd()
+        else updateJump()
       }
       const fast = instant || matchMedia('(prefers-reduced-motion: reduce)').matches
       stop = () => finish(true)
       update()
-      log.scrollTop = log.scrollHeight
+      jumpToEnd()
       if (fast) render()
       else timer = setTimeout(render, 240)
     }
@@ -283,7 +471,12 @@
       if (text.length > 12000) { $('error').textContent = '添付を含めて 12,000 文字まで入力できます。'; return }
       submit(text, $('format').value)
     }
-    draft.oninput = () => { current.draft = draft.value; $('error').textContent = ''; update() }
+    draft.oninput = () => {
+      current.draft = draft.value
+      $('error').textContent = ''
+      update()
+      if (search.value) filterHistory()
+    }
     $('compose').onkeydown = event => {
       if (event.isComposing || event.keyCode === 229) return
       if (event.key === 'Escape') stop?.()
@@ -299,7 +492,6 @@
       if (!file) return
       event.target.value = ''
       chat.pending = file
-      chat.file = null
       update()
       try {
         if (!/\.(txt|md)$/i.test(file.name) || file.size > 32768) throw new Error()
@@ -315,7 +507,7 @@
         if (chat === current) update()
       }
     }
-    $('remove').onclick = () => { current.file = null; $('error').textContent = ''; update() }
+    $('remove').onclick = () => { current.pending = current.file = null; $('error').textContent = ''; update() }
     $('export').onclick = () => {
       const text = current.messages.map(m => m.output ? m.output() : m.textContent).join('\n\n')
       const link = element('a', '')
