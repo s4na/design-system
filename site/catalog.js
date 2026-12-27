@@ -63,12 +63,12 @@ export const parts = [
   part('avatar', 'Avatar', 'アバター', '表示',
     '利用者を表します。写真を使う場合は img に mono-avatar を付け、名前が隣にない場合は alt に名前を入れます。', {
       グループ: `<div class="mono-avatars">
-  <span class="mono-avatar mono-avatar--stripe" role="img" aria-label="XXXX XXX"></span>
-  <span class="mono-avatar mono-avatar--sphere" role="img" aria-label="XXX XX"></span>
-  <span class="mono-avatar mono-avatar--check" role="img" aria-label="X XX"></span>
+  <span class="mono-avatar mono-avatar--stripe" role="img" aria-label="ＸＸＸＸ　ＸＸＸ"></span>
+  <span class="mono-avatar mono-avatar--sphere" role="img" aria-label="ＸＸＸ　ＸＸ"></span>
+  <span class="mono-avatar mono-avatar--check" role="img" aria-label="Ｘ　ＸＸ"></span>
   <span class="mono-avatar">+3</span>
 </div>`,
-      単体: '<span class="mono-avatar" role="img" aria-label="XXXX XXX">XX</span>',
+      単体: '<span class="mono-avatar" role="img" aria-label="ＸＸＸＸ　ＸＸＸ">ＸＸ</span>',
     }),
   part('switch', 'Switch', 'スイッチ', '入力',
     '切り替えるとすぐに反映される設定に使います。状態が変わっても項目名は変えません。', {
