@@ -1,3 +1,4 @@
+import './check-subset.mjs'
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
@@ -16,14 +17,17 @@ for (const [, , url] of css.matchAll(/url\(\s*(['"]?)(.*?)\1\s*\)/gis)) {
 }
 
 // Injected only by the local test server, before the site's own scripts run.
-function smoke() {
-  const errors = []
+function smoke(exampleControl) {
+  const result = frameElement.previousElementSibling
   const mobile = innerWidth < 600
-  window.addEventListener('error', e => errors.push(e.message || e.target.outerHTML), true)
-  window.addEventListener('unhandledrejection', e => errors.push(String(e.reason)))
+  function fail(message) {
+    result.textContent = `FAIL: ${location.hash || 'Initial render'}: ${message}`
+  }
+  window.addEventListener('error', e => fail(e.message || e.target.outerHTML), true)
+  window.addEventListener('unhandledrejection', e => fail(e.reason))
 
   function expect(condition, message) {
-    if (errors.length || !condition) throw new Error(`${location.hash || 'Home'}: ${errors.join(', ') || message}`)
+    if (!condition) throw new Error(message)
   }
 
   function checkWidth(element = document.documentElement) {
@@ -47,13 +51,27 @@ function smoke() {
   }
 
   window.addEventListener('load', async () => {
-    const result = frameElement.previousElementSibling
     try {
       checkWidth()
+      const cssURL = new URL('./mono.css', location.href).href
+      const sheet = [...document.styleSheets].find(s => s.href === cssURL)
+      expect(sheet?.cssRules.length, 'Missing or empty mono.css')
+      if (exampleControl) {
+        expect(sheet.ownerNode.getAttribute('href') === './mono.css', 'Use the local ./mono.css')
+        const extra = performance.getEntriesByType('resource').find(r => r.name !== cssURL && !r.name.startsWith('data:'))
+        expect(!extra, `Unexpected asset: ${extra?.name}`)
+        const controls = [...document.querySelectorAll(exampleControl)]
+        const visible = controls.some(el => el.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
+        expect(document.body.innerText.trim() && visible,
+          `Missing visible content or ${exampleControl}`)
+        result.textContent ||= 'PASS: standalone example'
+        return
+      }
+
+      const preview = document.querySelector('#patterns iframe')
+      expect(preview && new URL(preview.src).pathname.endsWith('/chat.html'), 'Missing Chat preview')
       checkColumns(document.querySelector('#gallery'))
       for (const sample of document.querySelectorAll('#gallery .sample')) checkWidth(sample)
-      const sheet = [...document.styleSheets].find(s => s.href?.endsWith('/mono.css'))
-      expect(sheet?.cssRules.length, 'Missing or empty mono.css')
       const background = () => getComputedStyle(document.documentElement).getPropertyValue('--mono-bg')
       const before = background()
       document.querySelector('[data-theme-toggle]').click()
@@ -106,25 +124,43 @@ function smoke() {
         }
       }
 
+      await visit('#customize')
+      const choices = document.querySelectorAll('.options input')
+      const command = document.querySelector('#build-command')
+      expect(choices.length === routes.length, 'Build CSS should list every component')
+      document.querySelector('.options [value="button"]').click()
+      expect(command.textContent === 'node scripts/export.mjs button > mono.custom.css', 'Wrong export command')
+      document.querySelector('.chosen-only').click()
+      expect(document.querySelectorAll('.options label:not([hidden])').length === 1, 'Filter lost the selection')
+      document.querySelector('.clear').click()
+      expect(document.querySelector('.build').disabled, 'Do not allow empty CSS downloads')
       const guide = await visit('#guide')
       const tokens = await visit('#tokens')
       const gallery = await visit('#components')
       expect(guide && tokens && new Set([guide, tokens, gallery]).size === 3, 'Guide or tokens page missing')
       expect(document.querySelector('#gallery'), 'Cannot return to the gallery')
-      result.textContent = `PASS: ${routes.length} components, ${snippets.size} examples, guide, tokens and theme`
+      result.textContent ||= `PASS: ${routes.length} components, ${snippets.size} examples, CSS builder, guide, tokens and theme`
     } catch (error) {
-      result.textContent = error.stack
+      if (!result.textContent) fail(error.stack)
     }
   })
 }
 
 const mime = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml' }
+const examples = {
+  'chat.html': '.mono-composer textarea',
+  'inbox.html': '.mono-notification',
+  'settings.html': '[role="switch"]',
+  'board.html': '.mono-task',
+  'files.html': '.mono-dropzone:has(input[type=file])',
+}
 // Chrome can clamp the window to 500px. Frames give each run an exact CSS viewport.
-const widths = [320, 768, 1280]
+const cases = ['', ...Object.keys(examples)].flatMap(page =>
+  [320, 768, 1280].map(width => ({ page, width })))
 const server = createServer((req, res) => {
   if (req.url === '/') {
-    const frames = widths.map(width =>
-      `<output></output><iframe src="/design-system/" width="${width}" height="900"></iframe>`)
+    const frames = cases.map(({ page, width }) =>
+      `<output></output><iframe src="/design-system/${page}?smoke" width="${width}" height="900"></iframe>`)
     return res.writeHead(200, { 'Content-Type': 'text/html' }).end('<!doctype html>' + frames.join(''))
   }
   const file = req.url.match(/^\/design-system\/([\w.-]*)(?:\?.*)?$/)?.[1] ?? null
@@ -132,7 +168,11 @@ const server = createServer((req, res) => {
   try {
     const path = file || 'index.html'
     let body = readFileSync(new URL(path, site), 'utf8')
-    if (path === 'index.html') body = body.replace(/<head\b[^>]*>/i, tag => `${tag}<script>(${smoke})()</script>`)
+    // Only instrument direct test frames, not examples embedded inside the catalog.
+    if (req.url.endsWith('?smoke')) {
+      const control = JSON.stringify(examples[path] ?? null)
+      body = body.replace(/<head\b[^>]*>/i, tag => `${tag}<script>(${smoke})(${control})</script>`)
+    }
     res.writeHead(200, { 'Content-Type': `${mime[extname(path)]}; charset=utf-8` }).end(body)
   } catch {
     res.writeHead(404).end()
@@ -149,10 +189,11 @@ try {
     `--user-data-dir=${profile}`, `http://127.0.0.1:${server.address().port}/`
   ], { timeout: 30000 })
   const results = [...stdout.matchAll(/<output>(.*?)<\/output>/gs)]
-  widths.forEach((width, i) => {
-    const result = results[i]?.[1]
-    assert(result?.startsWith('PASS:'), `${width}px: ${result || 'Chrome did not finish the smoke test'}`)
-    console.log(`${width}px: ${result}`)
+  cases.forEach(({ page, width }, i) => {
+    const label = `${page || 'index.html'} ${width}px`
+    const result = results[i]?.[1] || 'FAIL: Chrome did not finish the smoke test'
+    if (!result.startsWith('PASS:')) process.exitCode = 1
+    console.log(`${label}: ${result}`)
   })
 } finally {
   server.close()
