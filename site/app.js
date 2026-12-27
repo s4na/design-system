@@ -185,7 +185,11 @@ dialog.onkeydown = e => {
   if (e.isComposing || e.keyCode === 229) return
   const links = [...results.querySelectorAll('a')]
   const index = links.indexOf(document.activeElement)
-  if (e.key === 'Enter' && e.target === query) links[0]?.click()
+  if (e.key === 'Enter' && e.target === query) {
+    // Closing the dialog restores focus to its trigger before Enter's default action.
+    e.preventDefault()
+    links[0]?.click()
+  }
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     e.preventDefault()
     const next = e.key === 'ArrowDown' ? index + 1 : index - 1
