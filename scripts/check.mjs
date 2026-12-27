@@ -68,7 +68,7 @@ function smoke(exampleControl) {
         if (location.pathname.endsWith('/settings.html')) {
           const input = document.querySelector('#display-name')
           document.querySelector('#edit').click()
-          const name = 'X'.repeat(64) + ' ' + 'Y'.repeat(64)
+          const name = 'X'.repeat(64) + ' ' + 'X'.repeat(64)
           expect(!input.hasAttribute('maxlength') || input.maxLength >= name.length, 'Long display name truncated')
           input.value = name
           input.form.requestSubmit()
@@ -86,7 +86,7 @@ function smoke(exampleControl) {
             search.dispatchEvent(new Event('input'))
           }
           expect(progress.value === 2 && progress.max === 7, 'Initial board totals')
-          filter('XX')
+          filter('xxx xx')
           document.querySelector('#views [value="list"]').click()
           const tasks = document.querySelectorAll('.task-list .mono-task')
           expect(tasks.length === 3 && progress.value === 1 && progress.max === 3, 'Lost filters on view change')

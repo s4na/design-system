@@ -158,15 +158,15 @@
     }
 
     const stages = ['未着手', '進行中', '完了']
-    const people = { 'XX XX': 'sphere', 'YY YY': 'check', 'ZZ ZZ': 'stripe' }
+    const people = { 'XXX XX': 'sphere', 'X XX': 'check', 'XXXX XXX': 'stripe' }
     const tasks = [
-      { title: '写真の使用許可を確認', owner: 'YY YY', stage: '未着手', deadline: localDay(2) },
-      { title: '目次のレイアウトを作成', owner: 'XX XX', stage: '未着手', deadline: localDay(5) },
-      { title: '特集記事の初稿を執筆', owner: 'ZZ ZZ', stage: '進行中', deadline: localDay() },
-      { title: '創刊号の表紙を調整', owner: 'XX XX', stage: '進行中', deadline: localDay(-1) },
-      { title: 'インタビューの校正', owner: 'YY YY', stage: '進行中', deadline: localDay(1) },
-      { title: '撮影ガイドを共有', owner: 'ZZ ZZ', stage: '完了', deadline: localDay(-2) },
-      { title: '見出しの書体を決定', owner: 'XX XX', stage: '完了', deadline: '' },
+      { title: '写真の使用許可を確認', owner: 'X XX', stage: '未着手', deadline: localDay(2) },
+      { title: '目次のレイアウトを作成', owner: 'XXX XX', stage: '未着手', deadline: localDay(5) },
+      { title: '特集記事の初稿を執筆', owner: 'XXXX XXX', stage: '進行中', deadline: localDay() },
+      { title: '創刊号の表紙を調整', owner: 'XXX XX', stage: '進行中', deadline: localDay(-1) },
+      { title: 'インタビューの校正', owner: 'X XX', stage: '進行中', deadline: localDay(1) },
+      { title: '撮影ガイドを共有', owner: 'XXXX XXX', stage: '完了', deadline: localDay(-2) },
+      { title: '見出しの書体を決定', owner: 'XXX XX', stage: '完了', deadline: '' },
     ].map(item => ({ ...item, updated: localDay(-2) }))
     const board = $('tasks'), search = $('search'), views = $('views')
     const completion = $('completion'), progress = completion.querySelector('progress')
@@ -176,7 +176,8 @@
     const number = item => '#' + (101 + tasks.indexOf(item))
     let editing, dragged, timer
 
-    Object.keys(people).forEach(name => owner.add(new Option(name)))
+    const ownerNames = Object.keys(people)
+    ownerNames.forEach(name => owner.add(new Option(name)))
     stages.forEach(name => stage.add(new Option(name)))
 
     function edit(item, column) {
@@ -200,7 +201,10 @@
     }
 
     function matches(item, query) {
-      return (item.title + ' ' + item.owner).toLowerCase().includes(query)
+      if (item.title.toLowerCase().includes(query)) return true
+      // A complete name can also be part of a longer sample name.
+      const exact = ownerNames.find(name => name.toLowerCase() === query)
+      return exact ? item.owner === exact : item.owner.toLowerCase().includes(query)
     }
 
     function save(item) {
