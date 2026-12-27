@@ -248,6 +248,12 @@ h1 {
 .sample > * { max-width: 248px; }
 .sample > :is(.mono-steps, .mono-input-group, .mono-field, .mono-time-range, .mono-event, .mono-shell, .mono-thread, .mono-composer, .mono-nav, .mono-toolbar, .mono-setting, .mono-file, .mono-task, .mono-notification),
 .demo > :is(.mono-steps, .mono-input-group, .mono-time-range, .mono-event, .mono-thread, .mono-composer, .mono-nav, .mono-toolbar, .mono-setting, .mono-file, .mono-notification) { width: 100%; min-width: 0; }
+.sample > :is(.mono-media-grid, .mono-inspector, .mono-queue) { width: 100%; }
+.sample-media-grid .mono-media-grid { gap: 6px; }
+.sample .mono-media-card, .sample > .mono-cover { max-width: 130px; }
+.sample .mono-inspector { --mono-preview-min: 35%; --mono-panel-min: 45%; font-size: var(--mono-xs); }
+.demo > :is(.mono-queue, .mono-media-grid, .mono-inspector) { width: 100%; max-width: 720px; }
+.demo > .mono-tag-field { margin-block-end: 12rem; }
 .sample-button, .demo:has(> .mono-button + .mono-button) { gap: var(--mono-space-3); flex-wrap: wrap; }
 .sample .mono-shell { --mono-rail: 30%; }
 .sample .mono-shell .mono-sidebar { display: flex; padding: 12px 8px; }
@@ -476,7 +482,7 @@ footer svg { width: 14px; }
   .filters button { padding-inline: 10px; }
   .views { padding-left: 12px; }
   .grid { gap: 16px; }
-  .example-links a { padding-inline: 12px; }
+  .example-links a { padding-inline: 9px; }
 }
 @media (max-width: 1280px), (max-width: 1380px) and (pointer: coarse) {
   .examples-heading { flex-wrap: wrap; gap: 12px; }

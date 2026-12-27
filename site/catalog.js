@@ -1,3 +1,6 @@
+import { mediaParts } from './media.js'
+import { ratingParts } from './rating.js'
+import { tagFieldParts } from './tagfield.js'
 import { formParts } from './forms.js'
 import { icon } from './icons.js'
 import { calendarParts, dashboardParts } from './data.js'
@@ -8,7 +11,7 @@ function part(id, name, label, group, guidance, examples, thumbnail) {
   return { id, name, label, group, guidance, examples, thumbnail: thumbnail ?? Object.values(examples)[0] }
 }
 
-export const groups = ['すべて', 'チャット', 'アプリ', 'データ', '日程', '入力', '表示', 'ナビゲーション', 'フィードバック']
+export const groups = ['すべて', 'チャット', 'アプリ', 'データ', 'コレクション', '日程', '入力', '表示', 'ナビゲーション', 'フィードバック']
 
 const emailInput = `<label class="mono-input-icon">
   ${icon('mail', 17)}
@@ -20,6 +23,9 @@ export const parts = [
   ...modernParts(part),
   ...dashboardParts(part),
   ...calendarParts(part),
+  ...mediaParts(part),
+  ...ratingParts(part),
+  ...tagFieldParts(part),
   ...formParts(part),
   part('button', 'Button', 'ボタン', '入力',
     '画面で最も優先する操作に塗りつぶしたボタンを使います。フォームを送信しない場合は type="button" を指定します。', {

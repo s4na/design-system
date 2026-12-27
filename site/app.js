@@ -1,3 +1,4 @@
+import { initTagField, tagFieldExample } from './tagfield.js'
 import { groups, parts } from './catalog.js'
 import { icon } from './icons.js'
 import { codeBlock, guide, showTokens, widthOption } from './docs.js'
@@ -103,7 +104,7 @@ function detail(part) {
     ${variants.length > 1 ? `<div class="filters" role="group" aria-label="バリエーション">
       ${variants.map(v => `<button data-variant="${v}">${v}</button>`).join('')}
     </div>` : ''}
-    ${['grid', 'stack', 'table', 'description', 'shell', 'board', 'container', 'split'].includes(part.id) ? widthOption : ''}
+    ${['grid', 'stack', 'table', 'description', 'shell', 'board', 'container', 'split', 'media-grid', 'inspector', 'tag-field'].includes(part.id) ? widthOption : ''}
     <div class="demo" id="preview"></div>
     ${codeBlock('', 'HTML', 'source')}
     <p class="tip">保存した mono-${part.id}.css を <a href="#guide">導入ガイド</a>の手順で読み込み、HTML を貼り付けてください。全体版や選択版にこの部品が含まれる場合は、HTML だけで使えます。</p>
@@ -116,6 +117,10 @@ function detail(part) {
   main.querySelector('.save-part').onclick = () => savePart(part).catch(() => notify('CSS を保存できませんでした'))
   function preview(key) {
     main.querySelector('#preview').innerHTML = part.examples[key]
+    if (part.id === 'tag-field') initTagField(main.querySelector('#preview .mono-tag-field'), tagFieldExample)
+    for (const facet of main.querySelectorAll('#preview .mono-facets button')) {
+      facet.onclick = () => facet.setAttribute('aria-pressed', facet.getAttribute('aria-pressed') !== 'true')
+    }
     main.querySelector('#source').textContent = part.examples[key]
     main.querySelectorAll('[data-variant]').forEach(b => b.setAttribute('aria-pressed', b.dataset.variant === key))
   }
