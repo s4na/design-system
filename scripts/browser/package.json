@@ -1,0 +1,9 @@
+{
+  "devDependencies": {
+    "axe-core": "4.11.1",
+    "playwright": "1.62.1",
+    "selenium-webdriver": "4.55.0"
+  },
+  "name": "mono-browser-tests",
+  "private": true
+}

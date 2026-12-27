@@ -200,7 +200,7 @@ export const parts = [
     }),
   part('skeleton', 'Skeleton', '読み込み枠', 'フィードバック',
     '読み込み中の領域を確保します。内容が届いたら実際の要素に置き換え、aria-busy を false にします。', {
-      基本: `<div class="mono-stack" aria-busy="true" aria-label="読み込み中">
+      基本: `<div class="mono-stack" role="group" aria-busy="true" aria-label="読み込み中">
   <div class="mono-skeleton"></div>
   <div class="mono-skeleton"></div>
 </div>`,

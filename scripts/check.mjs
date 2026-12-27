@@ -1,4 +1,5 @@
 import './check-subset.mjs'
+import { parts } from '../site/catalog.js'
 import { inlineStyles } from '../site/subset.js'
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
@@ -18,7 +19,7 @@ for (const [, , url] of css.matchAll(/url\(\s*(['"]?)(.*?)\1\s*\)/gis)) {
 }
 
 // Injected only by the local test server, before the site's own scripts run.
-function smoke(exampleControl) {
+function smoke(exampleControl, catalog) {
   const result = frameElement.previousElementSibling
   const mobile = innerWidth < 600
   function fail(message) {
@@ -193,7 +194,7 @@ function smoke(exampleControl) {
       expect(before && before !== background(), 'Theme switch did not change --mono-bg')
 
       const routes = [...document.querySelectorAll('#gallery a[href^="#component/"]')].map(a => a.hash)
-      expect(routes.length >= 20 && new Set(routes).size === routes.length, 'Missing or duplicate components')
+      expect(routes.length === catalog.components && new Set(routes).size === routes.length, 'Missing or duplicate components')
       expect(routes.includes('#component/grid'), 'Missing Grid demo')
       const styles = [...sheet.cssRules].map(rule => rule.cssText).join('\n')
       const classes = new Set(styles.match(/\.mono-[\w-]+/g))
@@ -246,6 +247,7 @@ function smoke(exampleControl) {
         }
       }
 
+      expect(snippets.size === catalog.examples, `Expected ${catalog.examples} examples, saw ${snippets.size}`)
       await visit('#customize')
       const choices = document.querySelectorAll('.options input')
       const command = document.querySelector('#build-command')
@@ -308,6 +310,8 @@ const examples = {
 // Chrome can clamp the window to 500px. Frames give each run an exact CSS viewport.
 const cases = ['', ...Object.keys(examples)].flatMap(page =>
   [320, 768, 1280].map(width => ({ page, width })))
+const catalog = { components: parts.length, examples: parts.reduce((n, part) => n + Object.keys(part.examples).length, 0) }
+assert(catalog.components >= 83 && catalog.examples >= 128, 'Catalog coverage decreased')
 const server = createServer((req, res) => {
   if (req.url === '/') {
     const frames = cases.map(({ page, width }) =>
@@ -323,7 +327,7 @@ const server = createServer((req, res) => {
     if (req.url.endsWith('?smoke')) {
       if (examples[path]) body = inlineStyles(css, body)
       const control = JSON.stringify(examples[path] ?? null)
-      body = body.replace(/<head\b[^>]*>/i, tag => `${tag}<script>(${smoke})(${control})</script>`)
+      body = body.replace(/<head\b[^>]*>/i, tag => `${tag}<script>(${smoke})(${control}, ${JSON.stringify(catalog)})</script>`)
     }
     res.writeHead(200, { 'Content-Type': `${mime[extname(path)]}; charset=utf-8` }).end(body)
   } catch {
@@ -331,23 +335,34 @@ const server = createServer((req, res) => {
   }
 })
 
-const chrome = process.env.CHROME || (process.platform === 'darwin'
-  ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome')
-const profile = mkdtempSync(join(tmpdir(), 'mono-check-'))
+async function chromeResults(url) {
+  const chrome = process.env.CHROME || (process.platform === 'darwin'
+    ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome')
+  const profile = mkdtempSync(join(tmpdir(), 'mono-check-'))
+  try {
+    const { stdout } = await promisify(execFile)(chrome, [
+      '--headless', '--dump-dom', '--virtual-time-budget=5000', '--no-first-run',
+      `--user-data-dir=${profile}`, url
+    ], { timeout: 30000 })
+    return [...stdout.matchAll(/<output>(.*?)<\/output>/gs)].map(match => match[1])
+  } finally {
+    rmSync(profile, { recursive: true, force: true, maxRetries: 3 })
+  }
+}
+
 try {
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
-  const { stdout } = await promisify(execFile)(chrome, [
-    '--headless', '--dump-dom', '--virtual-time-budget=5000', '--no-first-run',
-    `--user-data-dir=${profile}`, `http://127.0.0.1:${server.address().port}/`
-  ], { timeout: 30000 })
-  const results = [...stdout.matchAll(/<output>(.*?)<\/output>/gs)]
+  const url = `http://127.0.0.1:${server.address().port}/`
+  const browser = process.argv[2] || 'chrome'
+  const run = browser === 'chrome' ? chromeResults : (await import('./browser/run.mjs')).run
+  const results = await run(url, browser)
+  assert.equal(results.length, cases.length, 'Missing test frames')
   cases.forEach(({ page, width }, i) => {
     const label = `${page || 'index.html'} ${width}px`
-    const result = results[i]?.[1] || 'FAIL: Chrome did not finish the smoke test'
+    const result = results[i] || `FAIL: ${browser} did not finish the smoke test`
     if (!result.startsWith('PASS:')) process.exitCode = 1
     console.log(`${label}: ${result}`)
   })
 } finally {
   server.close()
-  rmSync(profile, { recursive: true, force: true, maxRetries: 3 })
 }

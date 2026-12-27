@@ -170,7 +170,29 @@ node scripts/check.mjs
 
 全体版と部品ごとに生成した CSS の外部参照やライセンス、使用例に必要なクラスと変数を確認します。Chrome では幅 320px、768px、1280px でカタログと 9 つの画面例を表示し、折り返しやテーマの切り替え、検索結果が詳細から一覧に戻っても残ることを検証します。表示中の操作要素にラベルがない場合、ID が重複している場合、ラベルや ARIA 属性、ポップオーバーの参照先が存在しない場合も検査に失敗します。
 
-[GitHub Actions](.github/workflows/ci.yml) は PR と `main` の更新時にこの検証と `actionlint`、`ghalint` を実行します。`node scripts/pages.mjs <新しい出力先>` で配信用のファイルを生成します。各画面には必要な CSS だけを埋め込み、部品ごとの CSS は `css/` に出力します。`main` で検証に成功すると生成したファイルが GitHub Pages に公開されます。
+### Safari・Firefox と操作の回帰テスト
+
+追加の検証には Node.js 24.22.1 以降の 24 系を推奨します。テスト用パッケージは `scripts/browser/` 内だけにインストールします。上記の Chrome 検証や CSS の生成には不要です。
+
+```sh
+npm ci --prefix scripts/browser --ignore-scripts
+scripts/browser/node_modules/.bin/playwright install --with-deps firefox webkit
+node scripts/check.mjs firefox
+node scripts/check.mjs webkit
+```
+
+macOS では同じ `npm ci` の後、Safari の「開発」メニューでリモートオートメーションを許可し、`node scripts/check.mjs safari` を実行します。
+
+| 対象 | 自動で確認する内容 |
+| --- | --- |
+| Chrome、Safari、Firefox、WebKit | 320・768・1280px で全 83 種類・128 例と単体画面 9 件を確認します。部品や使用例が減った場合や表示を確認できなかった場合も失敗します。 |
+| Firefox、WebKit | キーボードで検索を開き、Tab、Escape、矢印キー、Enter でフォーカスの移動と復帰、ページ遷移を確認します。Space でチェックボックスを操作します。 |
+| Firefox | 全使用例に `mono.css` を適用し、ライト・ダーク両テーマで axe-core の WCAG 2.0〜2.2 A・AA に対応する自動検査を実行します。 |
+| WebKit のタッチ端末設定 | 画面例をタップして開閉し、下書きとスクロール位置の保持、横向きでの操作、スイッチのラベルの高さと有効・無効時の反応を確認します。 |
+
+Safari は macOS の実ブラウザーで検証します。iPhone 実機のソフトウェアキーボードや読み上げの確認は別途必要です。自動検査だけで WCAG への適合は判断できません。
+
+[GitHub Actions](.github/workflows/ci.yml) は PR と `main` の更新時に全ブラウザーの検証と `actionlint`、`ghalint` を実行します。`node scripts/pages.mjs <新しい出力先>` で配信用のファイルを生成します。各画面には必要な CSS だけを埋め込み、部品ごとの CSS は `css/` に出力します。`main` ですべての検証に成功すると生成したファイルが GitHub Pages に公開されます。
 
 ## ライセンス
 
