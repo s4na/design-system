@@ -2,13 +2,14 @@
 
 [カタログ](https://s4na.github.io/design-system/) · [導入ガイド](https://s4na.github.io/design-system/#guide) · [デザイントークン](https://s4na.github.io/design-system/#tokens) · [CSS を選ぶ](https://s4na.github.io/design-system/#customize) · [全体版 CSS](https://s4na.github.io/design-system/mono.css)
 
-Mono は白と黒を基調にしたレスポンシブなデザインシステムです。ボタンやフォームからチャットの入力欄、コマンドパレットまで、70 種類の部品を収録しています。HTML から CSS を 1 ファイル読み込むだけで使えます。JavaScript、外部フォント、パッケージのインストール、ビルドは不要です。
+Mono は白と黒を基調にしたレスポンシブなデザインシステムです。ボタンやフォームからチャットの入力欄、コマンドパレットまで、78 種類の部品を収録しています。HTML から CSS を 1 ファイル読み込むだけで使えます。JavaScript、外部フォント、パッケージのインストール、ビルドは不要です。
 
-## 8 つの画面例を試す
+## 9 つの画面例を試す
 
 | 画面 | 試せる操作 |
 | --- | --- |
 | [チャット](https://s4na.github.io/design-system/#patterns/chat) | メモや添付したテキストをチェックリストに変換します。回答の形式変更、停止、再編集、Markdown 保存、履歴の検索、改名、削除の取り消しができます。 |
+| [素材ライブラリ](https://s4na.github.io/design-system/#patterns/library) | 画像をドロップ、貼り付け、または選択して追加します。名前・タグ・メモの検索、星評価、並べ替え、削除の取り消しを試せます。 |
 | [ダッシュボード](https://s4na.github.io/design-system/#patterns/dashboard) | 記事のサンプルデータを期間別に集計します。検索や並べ替えの後、複数ページから選んだ行を CSV で保存できます。 |
 | [カレンダー](https://s4na.github.io/design-system/#patterns/calendar) | キーボードやタップで日付を選び、予定を追加、変更、削除できます。 |
 | [フォーム](https://s4na.github.io/design-system/#patterns/setup) | 入力と確認を行き来し、プロジェクトの設定を JSON ファイルに保存できます。 |
@@ -72,15 +73,38 @@ node scripts/export.mjs card switch > mono.custom.css
 
 出力には選んだ部品の使用例で使うクラス、その部品のバリエーション、必要な CSS 変数が含まれます。各部品の CSS を別々に読み込むと共通の設定が重複するので、複数使う場合はまとめて生成してください。
 
-### 既存の HTML から CSS を抽出する
+### 既存の HTML、JSX、TSX から CSS を抽出する
 
-Build CSS の「HTML から CSS を作る」にコードを貼り付けるか、CLI で HTML ファイルを指定します。標準入力には `-` を使います。
+Build CSS の「HTML から CSS を作る」にコードを貼り付けるか、CLI でファイルを指定します。`class` と `className` のどちらでも使えます。標準入力には `-` を使います。
 
 ```sh
 node scripts/export.mjs --from index.html account.html > mono.custom.css
+node scripts/export.mjs --from src/Gallery.tsx src/Editor.jsx > src/mono.custom.css
 ```
 
 文字列として書かれた `mono-` から始まるクラス名を拾います。コメント中のクラスも含む場合があります。動的なクラス名は完全な名前を列挙してください。入力コードを実行したり、外部へ送信したりする処理はありません。
+
+たとえば、次の JSX から生成すると `mono-media-grid`、`mono-media-card`、`mono-cover` のスタイルと共通の設定だけが入ります。画面ごとに必要なファイルを指定し、生成した CSS をその画面からだけ読み込んでください。画像の URL と名前はアプリ側から渡します。
+
+```jsx
+export function Gallery({ images, view, onOpen }) {
+  return (
+    <div className="mono-media-grid" data-view={view}>
+      {images.map(image => (
+        <button key={image.id} type="button" className="mono-media-card" onClick={() => onOpen(image)}>
+          <span className="mono-cover"><img src={image.url} alt="" loading="lazy" /></span>
+          <span><strong>{image.name}</strong></span>
+        </button>
+      ))}
+    </div>
+  )
+}
+```
+
+- `view` に `"grid"` または `"list"` を渡すと、同じ要素をグリッド表示とリスト表示で使えます。
+- [星評価](https://s4na.github.io/design-system/#component/rating)はラジオボタンです。未評価の値は `0`、評価の値は `1` から `5` です。評価欄ごとに別の `name` を指定します。
+- [タグ入力](https://s4na.github.io/design-system/#component/tag-field)の候補表示と編集には JavaScript を使います。操作を自分で実装する場合は CSS だけで済みます。付属の例を使う場合は、初期値を `tags`、候補を `suggestions` に渡し、`onChange` で変更後の配列を受け取れます。
+- [素材ライブラリの単体 HTML](https://s4na.github.io/design-system/library.html) は必要な CSS と操作用の JavaScript を埋め込んでいます。読み込める形式は PNG、JPEG、WebP で、1 ファイルあたり 10 MiB までです。詳細画面では入力欄の外で左右の矢印キーを押すと、開いた時点の並び順で前後の画像に移れます。
 
 ## 見た目を変える
 
@@ -113,6 +137,8 @@ HTML の `head` に上の例のように `viewport` を指定します。部品�
 | [本文と補足欄](https://s4na.github.io/design-system/#component/split) | `mono-split` の本文と補足欄の基準幅は `--mono-main-min` と `--mono-aside` で調整します。間隔を含めて収まらない場合は縦に並びます。 |
 | [アプリのサイドバー](https://s4na.github.io/design-system/#component/shell) | `mono-shell` が `42rem` 以下になるとサイドバーが隠れます。表示時の幅は `--mono-rail` で調整できます。 |
 | [入力欄やカード](https://s4na.github.io/design-system/#component/grid) | `mono-grid` で囲むと、列の最小幅 `--mono-column-min`（初期値 `14rem`）を基準に列数が変わります。 |
+| [画像の一覧](https://s4na.github.io/design-system/#component/media-grid) | `--mono-media-min` で最小列幅、`--mono-media-gap` で間隔を調整します。画像の縦横比には `--mono-aspect`、画像全体を収める場合は `--mono-fit: contain` を指定します。 |
+| [プレビューと編集欄](https://s4na.github.io/design-system/#component/inspector) | `--mono-preview-min` と `--mono-panel-min` に間隔を加えた幅が収まらない場合は縦に並びます。 |
 | [ボタン](https://s4na.github.io/design-system/#component/stack) | `mono-row mono-row--fill` で等幅に広げ、収まらなければ折り返します。折り返す基準は `--mono-item-min`（初期値 `10rem`）です。常に縦に並べる場合は `mono-stack` を使います。 |
 | [項目名と値](https://s4na.github.io/design-system/#component/description) | `mono-description` の幅が `20rem` 以下になると、項目名の下に値を表示します。 |
 | [列の多い表](https://s4na.github.io/design-system/#component/table) | `mono-table` を `mono-table-scroll` で囲むと表だけが横にスクロールします。表の最小幅は `--mono-table-min`（初期値 `32rem`）です。 |
@@ -129,7 +155,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory site
 
 部品を追加するときは、次の規約に従います。
 
-- [site/mono.css](site/mono.css) では、スタイルの直前に `/* @part button */` のようなコメントを行頭から 1 行で書きます。`mono-` を除いたクラス名を指定し、組み合わせて使うスタイルには `/* @part task avatar */` のように複数の名前を並べます。この場合は両方のクラスを使うときだけ出力します。次の `@part` までのルールをまとめて書き出すので、関連するメディアクエリも同じ範囲に置きます。
+- [site/mono.css](site/mono.css) では、スタイルの直前に `/* @part button */` のようなコメントを行頭から 1 行で書きます。`mono-` を除いたクラス名を指定し、組み合わせて使うスタイルには `/* @part table-scroll table */` のように複数の名前を並べます。この場合は両方のクラスを使うときだけ出力します。次の `@part` までのルールをまとめて書き出すので、関連するメディアクエリも同じ範囲に置きます。
 - [site/catalog.js](site/catalog.js) または [site/modern.js](site/modern.js) に部品の ID、使い方、HTML を追加します。使用例の HTML はプレビュー、コピー、CSS の抽出に使うため、必要なクラス名を明記します。
 
 Node.js 22.12 以降と Chrome を用意し、次のコマンドで検証します。必要に応じて環境変数 `CHROME` にブラウザーの実行ファイルを指定してください。
@@ -138,7 +164,7 @@ Node.js 22.12 以降と Chrome を用意し、次のコマンドで検証しま�
 node scripts/check.mjs
 ```
 
-全体版と部品ごとに生成した CSS の外部参照やライセンス、使用例に必要なクラスと変数を確認します。Chrome では幅 320px、768px、1280px でカタログと 8 つの画面例を表示し、折り返しやテーマの切り替え、ページ遷移を検証します。
+全体版と部品ごとに生成した CSS の外部参照やライセンス、使用例に必要なクラスと変数を確認します。Chrome では幅 320px、768px、1280px でカタログと 9 つの画面例を表示し、折り返しやテーマの切り替え、ページ遷移を検証します。
 
 [GitHub Actions](.github/workflows/ci.yml) は PR と `main` の更新時にこの検証と `actionlint`、`ghalint` を実行します。`node scripts/pages.mjs <新しい出力先>` で配信用のファイルを生成します。各画面には必要な CSS だけを埋め込み、部品ごとの CSS は `css/` に出力します。`main` で検証に成功すると生成したファイルが GitHub Pages に公開されます。
 

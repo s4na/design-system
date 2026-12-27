@@ -396,7 +396,7 @@
       if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
         throw new Error('PNG、JPEG、WebP を選んでください')
       }
-      if (file.size > 10 * 1024 * 1024) throw new Error('10 MB 以下の画像を選んでください')
+      if (file.size > 10 * 1024 * 1024) throw new Error('10 MiB 以下の画像を選んでください')
       const image = new Image()
       const src = URL.createObjectURL(file)
       try {

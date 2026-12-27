@@ -58,7 +58,7 @@ export async function customize(main) {
     <p class="lead">選んだ部品の使用例に必要なスタイルと変数を CSS にまとめます。サイト用の CSS や JavaScript は含みません。</p>
     <details class="from-source">
       <summary>HTML から CSS を作る</summary>
-      <p>使う HTML を貼り付けてください。ブラウザー内でクラス名を読み取ります。下のチェック項目とは別に書き出します。</p>
+      <p>HTML、JSX、TSX を貼り付けてください。ブラウザー内でクラス名を読み取ります。下のチェック項目とは別に書き出します。</p>
       <textarea class="mono-input" aria-label="CSS を抽出する HTML" spellcheck="false" placeholder='&lt;button class="mono-button"&gt;保存&lt;/button&gt;'></textarea>
       <div class="mono-row"><span role="status"></span><button type="button" class="mono-button from-save" disabled>抽出した CSS を保存</button></div>
       <p>コード内の mono- で始まる名前を検索するため、コメント中の部品も含む場合があります。変数で組み立てるクラスは完全な名前で記載してください。入力は保存・送信しません。</p>
