@@ -103,6 +103,11 @@ export function guide() {
     <p>data-view を list に変えると、画像と説明が横に並びます。<a href="#component/rating">星評価</a>にはラジオボタンを使います。<a href="#component/tag-field">タグ入力</a>の候補表示と編集には、使用例の JavaScript を使うか、アプリの処理をつないでください。<a href="#patterns/library">素材ライブラリ</a>で一連の操作とコードを確認できます。</p>
     </details>
 
+    <details class="guide-full"><summary>カードを左右に送る・ショート動画を縦に送る</summary>
+    <p><a href="#patterns/discover">Discover</a> の「コード」から、写真、動画、操作用の JavaScript を含む HTML をコピーできます。見た目だけを使うときは <a href="#customize?parts=swipe-deck,reel,reaction,stories,story-progress">5 部品の CSS</a> を選びます。</p>
+    <p>縦送りには <a href="#component/reel">Reel</a> を使います。左右のスワイプには <a href="#component/swipe-deck">Swipe Deck</a> と initSwipeDeck を使い、指を離したときに実行する処理を渡します。スワイプが難しい人のために、同じ操作ができるボタンも用意します。</p>
+    </details>
+
     <h2>5. 配色や余白を調整する</h2>
     <p>背景と文字には <a href="#tokens">デザイントークン</a>を使います。読み込んだ CSS の後で CSS 変数を上書きすると、全体の見た目を調整できます。</p>
     ${codeBlock(`:root {

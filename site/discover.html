@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>Scenes · スワイプとショート動画 · Mono</title>
+  <link rel="stylesheet" href="./mono.css">
+  <style>
+    [hidden] { display: none !important; }
+    body, h1, h2, p { margin: 0; }
+    body { background: var(--mono-bg); overflow-x: clip; }
+    button { cursor: pointer; color: inherit; background: none; border: none; padding: 0; font: inherit; }
+    button:focus-visible { outline: 2px solid var(--mono-fg); outline-offset: 2px; }
+    #play:focus-visible { outline-color: white; box-shadow: 0 0 0 5px #111; }
+    svg { display: block; flex: none; }
+    main.mono-container {
+      display: grid;
+      min-height: 100dvh;
+      grid-template-columns: minmax(0, min(46%, 57dvh)) minmax(19rem, 23rem);
+      justify-content: center;
+      align-content: center;
+      align-items: center;
+      gap: clamp(2rem, 6vw, 5rem);
+      padding-block: 1.25rem;
+    }
+    header, #actions, .shelf, dialog button { display: flex; align-items: center; gap: .5rem; }
+    header, #actions, .shelf { justify-content: space-between; }
+    h1 { font-size: 2rem; line-height: 1; letter-spacing: -.055em; }
+    h2 { font-size: 1.15rem; }
+    #mode { border-radius: var(--mono-pill); }
+    #mode label { border-radius: inherit; }
+    #help { color: var(--mono-muted); line-height: 1.7; margin: 1.5rem 0 1rem; }
+    .shelf { margin-top: 1.75rem; border-top: 1px solid var(--mono-border); padding-top: 1rem; }
+    .shelf button { display: flex; align-items: center; min-height: 44px; gap: .4rem; }
+    .shelf span { font-weight: 600; }
+    #stories { justify-content: space-between; gap: .25rem; margin: .5rem -.25rem 0; }
+    #stories button { overflow-wrap: anywhere; }
+    #actions button { min-height: 46px; min-width: 44px; border-radius: var(--mono-pill); }
+    #actions :is(#skip, #like) { flex: 1; padding-inline: .5rem; gap: .3rem; white-space: nowrap; }
+    #actions :is(#up, #down) { flex: 1; font-size: 1.25rem; padding: .25rem; }
+    #like[aria-pressed="true"] svg { fill: currentColor; }
+    #stage { position: relative; height: clamp(22rem, 100dvh - 3rem, 42rem); min-width: 0; }
+    #viewer { height: 100%; }
+    #viewer.mono-reel { overscroll-behavior-y: contain; touch-action: pan-y pinch-zoom; }
+    article { position: relative; overflow: hidden; color: white; background: #171717; }
+    article > :is(img, video) { display: block; width: 100%; height: 100%; object-fit: cover; }
+    article:first-child img { object-position: 50% 25%; }
+    article::before {
+      content: ""; position: absolute; inset: 0; pointer-events: none;
+      background: linear-gradient(#0008, transparent 22%, transparent 55%, #000c);
+    }
+    article[data-swipe="left"]::after, article[data-swipe="right"]::after {
+      position: absolute; top: 15%; border: 2px solid; border-radius: .6rem;
+      background: #111b; padding: .35rem 1rem; font-size: 1.25rem; font-weight: bold;
+    }
+    article[data-swipe="left"]::after { content: "スキップ"; right: 8%; transform: rotate(8deg); }
+    article[data-swipe="right"]::after { content: "いいね"; left: 8%; transform: rotate(-8deg); }
+    article div { position: absolute; inset: auto 1.25rem 1.5rem; text-shadow: 0 1px 6px #000a; }
+    article small { font-size: .7rem; letter-spacing: .16em; font-weight: bold; }
+    article h2 { font-size: clamp(1.4rem, 4vw, 2rem); margin-top: .2rem; }
+    #steps { position: absolute; z-index: 2; inset: 1.7rem 1rem auto; color: white; pointer-events: none; }
+    #play {
+      position: absolute; top: 2.75rem; right: 1rem;
+      height: 46px; width: 46px; background: #111a; color: white; border-radius: 50%;
+      display: grid; place-items: center; border: 1px solid #fff8;
+    }
+    #feedback {
+      position: absolute; z-index: 2; top: 3rem; left: 50%; transform: translateX(-50%);
+      width: max-content; max-width: 85%; color: #fff; background: #111e;
+      border-radius: var(--mono-pill); padding: .55rem 1rem; pointer-events: none;
+    }
+    #feedback:empty { display: none; }
+    #end { height: 100%; justify-content: center; align-items: center; background: var(--mono-subtle); border-radius: 1rem; }
+    #library header { margin-bottom: 1rem; }
+    #items { display: grid; gap: .5rem; }
+    #items button { gap: .875rem; min-height: 44px; font-weight: bold; }
+    #items img { width: 3.5rem; height: 3.5rem; object-fit: cover; border-radius: var(--mono-radius); }
+    #burst { position: absolute; inset: 0; margin: auto; pointer-events: none; opacity: 0; filter: drop-shadow(0 3px 12px #0005); }
+    .reader {
+      position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap;
+    }
+    @media (max-width: 44rem) and (orientation: portrait), (max-width: 36rem) {
+      main.mono-container {
+        --mono-gutter: .875rem;
+        grid-template: auto minmax(13rem, 1fr) auto auto auto / minmax(0, 1fr);
+        align-content: start;
+        width: min(100%, 30rem); height: 100dvh; gap: .6rem; padding-block: .5rem max(.5rem, env(safe-area-inset-bottom));
+      }
+      .panel { display: contents; }
+      h1 { font-size: 1.55rem; }
+      #stage { height: 100%; grid-row: 2; }
+      #actions { gap: .375rem; }
+      #help { font-size: .75rem; text-align: center; margin: 0; }
+      .shelf { margin: 0; padding: 0; border: none; justify-content: space-evenly; }
+      #stories { --mono-story-size: 3.25rem; margin-block: 0; }
+      @media (max-height: 44rem) { #stories { display: none; } }
+      #mode label { padding-inline: .65rem; }
+    }
+    @media (max-height: 28rem) and (min-width: 36.01rem) {
+      main.mono-container { padding-block: .5rem; gap: 1.25rem; }
+      #stage { height: max(17rem, 100dvh - 1rem); }
+      h1 { font-size: 1.45rem; }
+      #stories { display: none; }
+      .shelf { margin-top: .75rem; padding-top: .5rem; }
+      #help { margin: .625rem 0; }
+    }
+  </style>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="heart" viewBox="0 0 24 24"><path d="M12 21 3.6 12.4A5.7 5.7 0 0 1 12 4.7a5.7 5.7 0 0 1 8.4 7.7Z"/></symbol>
+    <symbol id="bookmark" viewBox="0 0 24 24"><path d="M5 4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17l-7-4-7 4Z"/></symbol>
+  </svg>
+  <main class="mono-container">
+    <div id="stage">
+      <ol id="steps" class="mono-story-progress"></ol>
+      <section id="viewer" class="mono-swipe-deck" tabindex="0" aria-label="旅の風景" aria-describedby="help">
+        <article>
+          <img src="./scenes/fuji.webp" draggable="false" alt="富士山のふもとで白い帆を広げる小舟">
+          <div><small>01　/　PHOTO</small><h2>朝霧の湖</h2></div>
+        </article>
+        <article>
+          <video src="./scenes/train.mp4" poster="./scenes/train.webp" muted playsinline loop preload="none"
+            aria-label="満月を背に鉄橋を渡る列車のアニメーション。音声なし"></video>
+          <button id="play" aria-label="再生">
+            <svg width="22" height="22" viewBox="0 0 22 22" fill="currentColor" aria-hidden="true"><path d="M4 2v18l16-9Z"/></svg>
+          </button>
+          <div><small>02　/　FILM　00:06</small><h2>夜行列車</h2></div>
+        </article>
+        <article>
+          <img src="./scenes/rain.webp" draggable="false" alt="雨に濡れた石畳を白い傘で歩く人">
+          <div><small>03　/　PHOTO</small><h2>雨の路地</h2></div>
+        </article>
+        <article>
+          <img src="./scenes/coast.webp" draggable="false" alt="切り立った岩に波が打ち寄せる海岸">
+          <div><small>04　/　PHOTO</small><h2>白い波</h2></div>
+        </article>
+        <article>
+          <img src="./scenes/forest.webp" draggable="false" alt="木漏れ日が差す杉林の石段">
+          <div><small>05　/　PHOTO</small><h2>森の光</h2></div>
+        </article>
+      </section>
+      <div id="end" class="mono-stack" hidden>
+        <h2>すべて見ました</h2>
+        <button class="mono-button" id="again">最初から見る</button>
+      </div>
+      <svg id="burst" width="92" height="92" fill="white" aria-hidden="true"><use href="#heart"/></svg>
+      <p id="feedback" role="status"></p>
+      <p id="position" class="reader" aria-live="polite"></p>
+    </div>
+    <div class="panel">
+      <header>
+        <h1>Scenes</h1>
+        <div id="mode" class="mono-segmented" role="radiogroup" aria-label="表示形式">
+          <label><input type="radio" name="mode" value="deck" checked>カード</label>
+          <label><input type="radio" name="mode" value="reel">ショート</label>
+        </div>
+      </header>
+      <p id="help"></p>
+      <div id="actions">
+        <button id="undo" class="mono-button mono-button--outline mono-button--icon" aria-label="元に戻す" title="元に戻す">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 4-6 6 6 6M3 10h12a6 6 0 0 1 0 12h-4"/></svg>
+        </button>
+        <button id="skip" class="mono-button mono-button--outline" title="スキップ（←）">スキップ</button>
+        <button id="up" class="mono-button mono-button--outline" aria-label="前の作品" title="前の作品（↑）" hidden>↑</button>
+        <button id="down" class="mono-button mono-button--outline" aria-label="次の作品" title="次の作品（↓）" hidden>↓</button>
+        <button id="like" class="mono-button">
+          <svg aria-hidden="true" width="18" height="18" stroke="currentColor" stroke-width="1.8" fill="none"><use href="#heart"/></svg>いいね
+        </button>
+        <button id="save" class="mono-reaction" aria-label="あとで見る" aria-pressed="false" title="あとで見る">
+          <svg aria-hidden="true" width="19" height="19" stroke="currentColor" stroke-width="1.8" fill="none"><use href="#bookmark"/></svg>
+        </button>
+      </div>
+      <div class="shelf">
+        <button id="likes" aria-haspopup="dialog">
+          <svg aria-hidden="true" width="17" height="17" stroke="currentColor" stroke-width="1.8" fill="none"><use href="#heart"/></svg>
+          いいね <span>0</span>
+        </button>
+        <button id="saved" aria-haspopup="dialog">
+          <svg aria-hidden="true" width="17" height="17" stroke="currentColor" stroke-width="1.8" fill="none"><use href="#bookmark"/></svg>
+          あとで見る <span>0</span>
+        </button>
+      </div>
+      <nav id="stories" class="mono-stories" aria-label="作品を選ぶ"></nav>
+    </div>
+  </main>
+  <dialog id="library" class="mono-dialog mono-dialog--sheet" aria-labelledby="heading">
+    <header>
+      <h2 id="heading"></h2>
+      <button id="close" class="mono-button mono-button--outline" autofocus>閉じる</button>
+    </header>
+    <div id="items"></div>
+  </dialog>
+  <script type="module">
+    import { initSwipeDeck } from './swipe.js'
+
+    const $ = selector => document.querySelector(selector)
+    const viewer = $('#viewer')
+    const cards = [...viewer.children]
+    const video = $('video')
+    const library = $('#library')
+    const likes = new Set()
+    const saved = new Set()
+    const decisions = []
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+    let index = 0
+    let reel = false
+    let timer
+
+    function announce(message) {
+      clearTimeout(timer)
+      $('#feedback').textContent = message
+      timer = setTimeout(() => { $('#feedback').textContent = '' }, 1300)
+    }
+
+    const title = card => card.querySelector('h2').textContent
+    function thumbnail(card) {
+      const img = document.createElement('img')
+      img.src = card.querySelector('img')?.src || video.poster
+      img.alt = ''
+      const button = document.createElement('button')
+      button.append(img, title(card))
+      return button
+    }
+    cards.forEach((card, i) => {
+      const button = thumbnail(card)
+      button.onclick = () => jump(i)
+      $('#stories').append(button)
+      $('#steps').append(document.createElement('li'))
+    })
+
+    function reactions() {
+      const card = cards[index]
+      $('#like').setAttribute('aria-pressed', likes.has(card))
+      $('#save').setAttribute('aria-pressed', saved.has(card))
+      $('#likes span').textContent = likes.size
+      $('#saved span').textContent = saved.size
+    }
+
+    function play() {
+      video.play().catch(error => {
+        if (error.name !== 'AbortError') announce('再生できません。再生ボタンで再試行できます')
+      })
+    }
+    $('#play').onclick = () => video.paused ? play() : video.pause()
+    video.onplay = video.onpause = () => {
+      $('#play').setAttribute('aria-label', video.paused ? '再生' : '一時停止')
+      $('#play path').setAttribute('d', video.paused ? 'M4 2v18l16-9Z' : 'M4 2h5v18H4Zm9 0h5v18h-5Z')
+    }
+    document.addEventListener('visibilitychange', () => { if (document.hidden) video.pause() })
+    new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) video.pause()
+    }).observe(video)
+
+    function render() {
+      cancelDrag()
+      const current = cards[index]
+      viewer.hidden = $('#steps').hidden = !current
+      $('#end').hidden = !!current
+      $('#skip').hidden = $('#undo').hidden = reel
+      $('#up').hidden = $('#down').hidden = !reel
+      $('#skip').disabled = $('#like').disabled = $('#save').disabled = !current
+      $('#undo').disabled = decisions.length === 0
+      $('#up').disabled = index === 0
+      $('#down').disabled = index === cards.length - 1
+      $('#help').textContent = reel ? '上下にスワイプして、ダブルタップでいいね。' :
+        '右にスワイプでいいね、左でスキップ。'
+      cards.forEach((card, i) => {
+        card.inert = i !== index
+        card.setAttribute('aria-current', i === index)
+        $('#stories').children[i].setAttribute('aria-current', i === index)
+        $('#steps').children[i].setAttribute('aria-current', i === index ? 'step' : 'false')
+      })
+      const position = current ? cards.length + ' 件中 ' + (index + 1) + ' 件目' : 'すべて見ました'
+      $('#steps').setAttribute('aria-label', position)
+      $('#position').textContent = current ? position + '、' + title(current) : position
+      reactions()
+      if (!current?.contains(video)) video.pause()
+      else if (reel && !reduced.matches && !document.hidden) play()
+    }
+
+    // A resize can scroll the reel before the browser re-snaps to the same card.
+    let reelHeight
+    function alignReel() {
+      if (!reel) return
+      reelHeight = viewer.clientHeight
+      viewer.scrollTop = index * reelHeight
+    }
+    new ResizeObserver(alignReel).observe(viewer)
+
+    function jump(i) {
+      if (!cards[i]) return
+      index = i
+      decisions.length = 0
+      announce('')
+      render()
+      alignReel()
+    }
+    function mode(shorts, i) {
+      reel = shorts
+      if (!reel) video.pause()
+      $('#mode input[value="' + (reel ? 'reel' : 'deck') + '"]').checked = true
+      viewer.className = reel ? 'mono-reel' : 'mono-swipe-deck'
+      $('#like').className = reel ? 'mono-reaction' : 'mono-button'
+      jump(i)
+    }
+    $('#mode').onchange = event => mode(event.target.value === 'reel', index % cards.length)
+    viewer.onscroll = () => {
+      if (!reel || !reelHeight || viewer.clientHeight !== reelHeight) return
+      const i = Math.round(viewer.scrollTop / reelHeight)
+      if (i !== index && cards[i]) {
+        index = i
+        announce('')
+        render()
+      }
+    }
+    $('#up').onclick = () => jump(index - 1)
+    $('#down').onclick = () => jump(index + 1)
+
+    function choose(direction) {
+      const card = cards[index]
+      if (reel || !card) return
+      decisions.push(likes.has(card))
+      if (direction === 'right') likes.add(card)
+      index++
+      render()
+      announce(direction === 'right' ? 'いいねしました' : 'スキップしました')
+      if (!cards[index]) $('#again').focus()
+    }
+    const cancelDrag = initSwipeDeck(viewer, choose)
+    $('#skip').onclick = () => choose('left')
+    $('#undo').onclick = () => {
+      if (!decisions.length) return
+      const card = cards[--index]
+      if (!decisions.pop()) likes.delete(card)
+      render()
+      announce('元に戻しました')
+      if (!decisions.length) viewer.focus()
+    }
+    $('#again').onclick = () => {
+      jump(0)
+      viewer.focus()
+    }
+
+    function toggle(set, add, remove) {
+      const card = cards[index]
+      if (!card) return
+      if (set.delete(card)) announce(remove)
+      else {
+        set.add(card)
+        announce(add)
+      }
+      reactions()
+    }
+    $('#like').onclick = () => reel ? toggle(likes, 'いいねしました', 'いいねを取り消しました') : choose('right')
+    $('#save').onclick = () => toggle(saved, 'あとで見るに追加しました', 'あとで見るから外しました')
+
+    // Native scrolling sends pointercancel. A drag must not count as a tap.
+    let tap, start
+    viewer.addEventListener('pointerdown', event => {
+      if (!reel || !event.isPrimary || event.button !== 0 || event.target.closest('button')) {
+        tap = start = null
+        return
+      }
+      start = { x: event.clientX, y: event.clientY, id: event.pointerId }
+    })
+    viewer.addEventListener('pointerup', event => {
+      if (!reel || start?.id !== event.pointerId || Math.hypot(event.clientX - start.x, event.clientY - start.y) > 10) {
+        tap = null
+        return
+      }
+      const card = cards[index]
+      if (!card.contains(event.target)) return
+      if (tap?.card === card && event.timeStamp - tap.time < 320 &&
+          Math.hypot(event.clientX - tap.x, event.clientY - tap.y) < 32) {
+        likes.add(card)
+        reactions()
+        announce('いいねしました')
+        if (!reduced.matches) $('#burst').animate([
+          { opacity: 0, transform: 'scale(.5)' },
+          { opacity: 1, transform: 'scale(1.12)', offset: .25 },
+          { opacity: 0, transform: 'scale(1)' },
+        ], 540)
+        tap = null
+      } else tap = { card, time: event.timeStamp, x: event.clientX, y: event.clientY }
+    })
+    viewer.addEventListener('pointercancel', () => { tap = start = null })
+    document.addEventListener('keydown', event => {
+      if (event.altKey || event.metaKey || event.ctrlKey || event.shiftKey || event.isComposing ||
+          library.open || event.target.closest('input')) return
+      const actions = reel ? { ArrowUp: '#up', ArrowDown: '#down' } : { ArrowLeft: '#skip', ArrowRight: '#like' }
+      const selector = actions[event.key]
+      if (!selector) return
+      event.preventDefault()
+      if (!event.repeat) $(selector).click()
+    })
+
+    function collection(name, set) {
+      video.pause()
+      $('#heading').textContent = name
+      const items = $('#items')
+      items.replaceChildren()
+      if (!set.size) items.textContent = 'まだ作品がありません。'
+      for (const card of set) {
+        const button = thumbnail(card)
+        button.onclick = () => {
+          library.close()
+          mode(true, cards.indexOf(card))
+          viewer.focus()
+        }
+        items.append(button)
+      }
+      library.showModal()
+    }
+    $('#likes').onclick = () => collection('いいね', likes)
+    $('#saved').onclick = () => collection('あとで見る', saved)
+    $('#close').onclick = () => library.close()
+    render()
+  </script>
+</body>
+</html>

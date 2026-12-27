@@ -4,7 +4,8 @@ import { cpSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'nod
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parts } from '../site/catalog.js'
-import { componentCSS, inlineStyles } from '../site/subset.js'
+import { componentCSS } from '../site/subset.js'
+import { standaloneHTML } from './standalone.mjs'
 
 const output = process.argv[2]
 if (!output) throw new Error('Usage: node scripts/pages.mjs <new-directory>')
@@ -19,7 +20,7 @@ for (const part of parts) {
 for (const { name } of files) {
   const input = join(source, name), target = join(output, name)
   if (name.endsWith('.html') && name !== 'index.html') {
-    writeFileSync(target, inlineStyles(css, readFileSync(input, 'utf8')))
+    writeFileSync(target, await standaloneHTML(css, readFileSync(input, 'utf8')))
   } else {
     cpSync(input, target)
   }

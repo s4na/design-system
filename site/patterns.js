@@ -10,6 +10,11 @@ export const patterns = [
     parts: ['message', 'thread', 'composer', 'suggestion', 'typing', 'attachment', 'code-block', 'nav', 'shell', 'toolbar', 'drawer'],
   },
   {
+    id: 'discover', name: 'Discover', label: 'スワイプ・ショート動画',
+    info: 'マッチングアプリのように、カードを右に送ると「いいね」、左でスキップできます。「ショート」では上下に写真や動画を送り、ダブルタップで「いいね」できます。あとで見たい作品は保存できます。',
+    parts: ['swipe-deck', 'reel', 'reaction', 'stories', 'story-progress'],
+  },
+  {
     id: 'library', name: 'Library', label: '素材ライブラリ',
     info: '画像を追加して、タグや評価で絞り込めます。詳細ではメモやタグを編集でき、削除した画像は元に戻せます。ファイルは端末内で処理し、編集内容は再読み込みで消えます。',
     parts: ['media-grid', 'media-card', 'cover', 'facets', 'inspector', 'queue', 'rating', 'tag-field'],
@@ -109,7 +114,11 @@ function setupPreview(screens) {
     showOverlay(panel)
   }
   panel.querySelector('.close-preview').onclick = () => panel.close()
-  panel.onclose = () => { if (!panel.open) panel.inert = true }
+  panel.onclose = () => {
+    if (panel.open) return
+    panel.inert = true
+    panel.querySelector('iframe:not([hidden])')?.contentDocument?.querySelectorAll('video').forEach(video => video.pause())
+  }
 }
 
 // An unfocused embedded page can otherwise capture the next wheel gesture

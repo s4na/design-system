@@ -1,6 +1,6 @@
 import './check-subset.mjs'
 import { parts } from '../site/catalog.js'
-import { inlineStyles } from '../site/subset.js'
+import { standaloneHTML } from './standalone.mjs'
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
@@ -142,6 +142,34 @@ function smoke(exampleControl, catalog) {
           filter('no matches')
           expect(progress.hidden && document.querySelector('#completion strong').textContent === '0件', 'Empty progress')
           checkWidth()
+        }
+        if (location.pathname.endsWith('/discover.html')) {
+          const get = selector => document.querySelector(selector)
+          const viewer = get('#viewer')
+          const first = viewer.firstElementChild
+          const active = () => viewer.querySelector('[aria-current="true"]')
+          checkWidth(get('#actions'))
+          get('#save').click()
+          get('#like').click()
+          expect(active() === first.nextElementSibling && get('#likes span').textContent === '1', 'Like did not advance')
+          get('#undo').click()
+          expect(active() === first && get('#likes span').textContent === '0', 'Undo lost the card or kept the like')
+          expect(get('#save').getAttribute('aria-pressed') === 'true', 'Undo removed the bookmark')
+          for (const card of viewer.children) get('#skip').click()
+          expect(!get('#end').hidden && get('#like').disabled, 'Missing end state')
+          get('#again').click()
+          expect(active() === first && get('#undo').disabled, 'Restart left stale choices')
+          get('#saved').click()
+          checkPage()
+          expect(get('#library').open && get('#items button').textContent === first.querySelector('h2').textContent,
+            'Missing bookmark')
+          get('#items button').click()
+          expect(!get('#library').open && viewer.matches('.mono-reel') && active() === first, 'Wrong reel item')
+          get('#like').click()
+          expect(active() === first && get('#likes span').textContent === '1', 'Reel like skipped the current work')
+          get('#like').click()
+          expect(get('#likes span').textContent === '0', 'Could not remove like')
+          checkWidth(get('#actions'))
         }
         if (location.pathname.endsWith('/library.html')) {
           const items = document.querySelector('#items')
@@ -298,6 +326,7 @@ function smoke(exampleControl, catalog) {
 const mime = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml' }
 const examples = {
   'chat.html': '.mono-composer textarea',
+  'discover.html': '#like',
   'library.html': '#items button.mono-media-card',
   'dashboard.html': '#rows input',
   'setup.html': '#setup #name',
@@ -311,8 +340,8 @@ const examples = {
 const cases = ['', ...Object.keys(examples)].flatMap(page =>
   [320, 768, 1280].map(width => ({ page, width })))
 const catalog = { components: parts.length, examples: parts.reduce((n, part) => n + Object.keys(part.examples).length, 0) }
-assert(catalog.components >= 83 && catalog.examples >= 128, 'Catalog coverage decreased')
-const server = createServer((req, res) => {
+assert(catalog.components >= 88 && catalog.examples >= 135, 'Catalog coverage decreased')
+const server = createServer(async (req, res) => {
   if (req.url === '/') {
     const frames = cases.map(({ page, width }) =>
       `<output></output><iframe src="/design-system/${page}?smoke" width="${width}" height="900"></iframe>`)
@@ -324,8 +353,8 @@ const server = createServer((req, res) => {
     const path = file || 'index.html'
     let body = readFileSync(new URL(path, site), 'utf8')
     // Only instrument direct test frames, not examples embedded inside the catalog.
+    if (examples[path]) body = await standaloneHTML(css, body)
     if (req.url.endsWith('?smoke')) {
-      if (examples[path]) body = inlineStyles(css, body)
       const control = JSON.stringify(examples[path] ?? null)
       body = body.replace(/<head\b[^>]*>/i, tag => `${tag}<script>(${smoke})(${control}, ${JSON.stringify(catalog)})</script>`)
     }

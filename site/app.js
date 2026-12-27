@@ -1,3 +1,4 @@
+import { initSwipeDeck } from './swipe.js'
 import { showOverlay } from './overlay.js'
 import { initTagField, tagFieldExample } from './tagfield.js'
 import { groups, parts } from './catalog.js'
@@ -128,8 +129,31 @@ function detail(part) {
   function preview(key) {
     main.querySelector('#preview').innerHTML = part.examples[key]
     if (part.id === 'tag-field') initTagField(main.querySelector('#preview .mono-tag-field'), tagFieldExample)
-    for (const facet of main.querySelectorAll('#preview .mono-facets button')) {
+    for (const facet of main.querySelectorAll('#preview .mono-facets button, #preview .mono-reaction')) {
       facet.onclick = () => facet.setAttribute('aria-pressed', facet.getAttribute('aria-pressed') !== 'true')
+    }
+    const stories = main.querySelector('#preview .mono-stories')
+    if (stories) for (const button of stories.children) {
+      button.onclick = () => {
+        stories.querySelector('[aria-current]').removeAttribute('aria-current')
+        button.setAttribute('aria-current', 'true')
+      }
+    }
+    const deck = main.querySelector('#preview .mono-swipe-deck')
+    if (deck) {
+      function choose(direction) {
+        const card = deck.firstElementChild
+        notify(card.textContent.trim() + (direction === 'right' ? ' にいいねしました' : ' をスキップしました'))
+        deck.append(card)
+        card.inert = true
+        card.removeAttribute('aria-current')
+        deck.firstElementChild.inert = false
+        deck.firstElementChild.setAttribute('aria-current', 'true')
+      }
+      initSwipeDeck(deck, choose)
+      const [skip, like] = main.querySelectorAll('#preview button')
+      skip.onclick = () => choose('left')
+      like.onclick = () => choose('right')
     }
     main.querySelector('#source').textContent = part.examples[key]
     main.querySelectorAll('[data-variant]').forEach(b => b.setAttribute('aria-pressed', b.dataset.variant === key))

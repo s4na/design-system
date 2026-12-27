@@ -1,4 +1,6 @@
 const shapes = {
+  heart: '<path d="M12 21 3.6 12.4A5.7 5.7 0 0 1 12 4.7a5.7 5.7 0 0 1 8.4 7.7Z"/>',
+  bookmark: '<path d="M5 4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17l-7-4-7 4Z"/>',
   desktop: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4m-4 0h8"/>',
   tablet: '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M11 18h2"/>',
   phone: '<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/>',
