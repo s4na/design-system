@@ -85,6 +85,24 @@ SOFTWARE.
   }
 }
 
+/* @part container */
+.mono-container {
+  inline-size: 100%;
+  max-inline-size: var(--mono-content-max, 80rem);
+  margin-inline: auto;
+  padding-inline: var(--mono-gutter, clamp(1rem, 4vw, 2rem));
+}
+
+/* @part split */
+.mono-split {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mono-space-4);
+}
+.mono-split > * { min-inline-size: 0; }
+.mono-split > :first-child { flex: 999 1 var(--mono-main-min, 20rem); }
+.mono-split > :last-child { flex: 1 1 var(--mono-aside, 14rem); }
+
 /* @part stack */
 .mono-stack {
   display: flex;
@@ -541,7 +559,6 @@ textarea.mono-input { resize: vertical; min-block-size: 5rem; }
 
 /* @part shell */
 .mono-shell {
-  --mono-rail: 15rem;
   display: flex;
   container-type: inline-size;
   background: var(--mono-bg);
@@ -982,7 +999,7 @@ label.mono-setting { cursor: pointer; }
 /* @part board */
 .mono-board {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--mono-lane-min, 13rem)), 1fr));
   gap: var(--mono-space-4);
 }
 

@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="./mono.css">
   <style>
     body { margin: 0; background: var(--mono-bg); }
-    main { max-width: 45rem; margin: auto; padding: clamp(1rem, 4vw, 2rem); }
+    main { --mono-content-max: 45rem; padding-block: clamp(1rem, 4vw, 2rem); }
     header, .mono-dialog .mono-row { justify-content: space-between; }
     h1.mono-heading { font-size: var(--mono-xl); }
     #tools { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--mono-space-3); }
@@ -21,7 +21,7 @@
   </style>
 </head>
 <body>
-  <main class="mono-stack">
+  <main class="mono-container mono-stack">
     <header class="mono-row">
       <h1 class="mono-heading">ファイル</h1>
       <button type="button" class="mono-button mono-button--outline" id="actions"

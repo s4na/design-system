@@ -80,7 +80,7 @@ function detail(part) {
     ${variants.length > 1 ? `<div class="filters" role="group" aria-label="バリエーション">
       ${variants.map(v => `<button data-variant="${v}">${v}</button>`).join('')}
     </div>` : ''}
-    ${['grid', 'stack', 'table', 'description', 'shell', 'board'].includes(part.id) ? widthOption : ''}
+    ${['grid', 'stack', 'table', 'description', 'shell', 'board', 'container', 'split'].includes(part.id) ? widthOption : ''}
     <div class="demo" id="preview"></div>
     ${codeBlock('', 'HTML', 'source')}
     <p class="tip">保存した mono-${part.id}.css を <a href="#guide">導入ガイド</a>の手順で読み込み、HTML を貼り付けてください。全体版や選択版にこの部品が含まれる場合は、HTML だけで使えます。</p>

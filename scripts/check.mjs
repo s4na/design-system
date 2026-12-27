@@ -109,6 +109,13 @@ function smoke(exampleControl) {
       for (const route of routes) {
         await visit(route)
         checkSnippet()
+        if (route === '#component/split') {
+          const split = document.querySelector('#preview .mono-split')
+          checkColumns(split)
+          split.style.width = '16rem'
+          checkColumns(split, true)
+          split.style.removeProperty('width')
+        }
         if (route === '#component/grid') {
           const grid = document.querySelector('#preview .mono-grid')
           checkColumns(grid)

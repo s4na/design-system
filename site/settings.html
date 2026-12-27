@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="./mono.css">
   <style>
     body { margin: 0; background: var(--mono-bg); }
-    main { max-width: 40rem; margin: auto; padding: clamp(1rem, 4vw, 2rem); }
+    main { --mono-content-max: 40rem; padding-block: clamp(1rem, 4vw, 2rem); }
     h1.mono-heading { font-size: var(--mono-xl); }
     h2.mono-heading, #name { font-size: var(--mono-base); }
     section { margin-block: var(--mono-space-4); }
@@ -21,7 +21,7 @@
   </style>
 </head>
 <body>
-  <main>
+  <main class="mono-container">
     <h1 class="mono-heading">個人設定</h1>
 
     <section class="mono-setting" aria-label="プロフィール">

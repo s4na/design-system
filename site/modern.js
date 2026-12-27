@@ -61,6 +61,24 @@ export function modernParts(part) {
         基本: `<pre class="mono-code-block" tabindex="0"><code>const theme = 'light'
 console.log(theme)</code></pre>`,
       }),
+    part('container', 'Container', '本文の最大幅・余白', '表示',
+      '本文を中央に配置します。最大幅は --mono-content-max（初期値 80rem）、左右の余白は --mono-gutter で調整します。', {
+        基本: `<div class="mono-container">
+  <h2 class="mono-heading">プロジェクト</h2>
+  <p class="mono-text">本文の幅と左右の余白をそろえます。</p>
+</div>`,
+        読み物: `<article class="mono-container" style="--mono-content-max: 40rem">
+  <h2 class="mono-heading">リリースノート</h2>
+  <p class="mono-text">長い文章には読みやすい行幅を設定します。</p>
+</article>`,
+      }),
+    part('split', 'Split Layout', '本文と補足欄・2 カラム', '表示',
+      '本文、補足欄の順に並べます。本文の基準幅 --mono-main-min と補足欄の基準幅 --mono-aside が間隔を含めて収まらない場合は、縦に並びます。', {
+        基本: `<div class="mono-split">
+  <section class="mono-card">プロジェクトの概要</section>
+  <aside class="mono-card">担当者</aside>
+</div>`,
+      }, '<div class="mono-split" style="--mono-main-min: 6rem; --mono-aside: 5rem"><div class="mono-card">本文</div><div class="mono-card">補足</div></div>'),
     part('shell', 'App Shell', 'アプリの画面構成', 'アプリ',
       'サイドバーと本文を並べます。親要素の幅が 42rem 以下になるとサイドバーが隠れます。「ドロワー付き」で幅を切り替えると、狭い画面でメニューを開けます。', {
         基本: `<div class="mono-shell">
@@ -167,7 +185,7 @@ console.log(theme)</code></pre>`,
         基本: `<div class="mono-toast" role="status">${icon('check', 16)} 変更を保存しました</div>`,
       }),
     part('board', 'Kanban Board', 'カンバン・進捗管理', 'アプリ',
-      '列の最小幅は 13rem です。ドラッグ以外でも進捗を変更できるようにします。', {
+      '列の最小幅は --mono-lane-min で調整します。初期値は 13rem です。ドラッグ以外でも進捗を変更できるようにします。', {
         基本: `<div class="mono-board">
   <section class="mono-lane">
     <header><strong>進行中</strong></header>
