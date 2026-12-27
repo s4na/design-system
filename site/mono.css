@@ -1573,6 +1573,9 @@ button.mono-event:hover { background: var(--mono-subtle); }
   display: grid;
   grid-template-columns: var(--mono-card-columns, minmax(0, 1fr));
   align-items: center;
+  justify-content: normal;
+  gap: 0;
+  min-inline-size: 0;
   inline-size: 100%;
   padding: 0;
   border: 1px solid var(--mono-border);
@@ -1592,6 +1595,7 @@ button.mono-event:hover { background: var(--mono-subtle); }
 }
 .mono-media-card > :last-child {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   min-inline-size: 0;
   gap: var(--mono-space-1);
   padding: var(--mono-space-3);
@@ -1611,6 +1615,7 @@ button.mono-event:hover { background: var(--mono-subtle); }
   justify-content: center;
   max-inline-size: 100%;
   min-block-size: 2rem;
+  min-inline-size: 0;
   gap: var(--mono-space-2);
   padding: var(--mono-space-1) var(--mono-space-3);
   font: inherit;
@@ -1739,7 +1744,9 @@ button.mono-event:hover { background: var(--mono-subtle); }
   align-items: center;
   gap: var(--mono-space-2);
   max-inline-size: 100%;
+  min-inline-size: 0;
   min-block-size: 1.875rem;
+  white-space: normal;
   padding: 0 var(--mono-space-3);
   border: 0;
   border-radius: var(--mono-pill);
