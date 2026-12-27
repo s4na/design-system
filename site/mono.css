@@ -72,8 +72,9 @@ SOFTWARE.
 
 [data-mono-theme="light"] { color-scheme: light; }
 
-/* Defaults apply only to Mono classes. */
-:where([class^="mono-"], [class*=" mono-"]) {
+/* A class can follow any HTML separator: space, tab, LF, FF or CR. */
+:where([class^="mono-"], [class*=" mono-"], [class*="\9 mono-"],
+       [class*="\a mono-"], [class*="\c mono-"], [class*="\d mono-"]) {
   box-sizing: border-box;
   font: 400 var(--mono-sm)/1.5 var(--mono-font);
   color: var(--mono-fg);
@@ -371,8 +372,8 @@ textarea.mono-input { resize: vertical; min-block-size: 5rem; }
   display: inline-grid;
   flex: none;
   place-items: center;
-  inline-size: var(--mono-control);
-  block-size: var(--mono-control);
+  inline-size: var(--mono-avatar-size, var(--mono-control));
+  block-size: var(--mono-avatar-size, var(--mono-control));
   border-radius: 50%;
   overflow: hidden;
   background: var(--mono-subtle);
@@ -683,6 +684,7 @@ textarea.mono-input { resize: vertical; min-block-size: 5rem; }
 
 /* @part message */
 .mono-message {
+  --mono-avatar-size: 2rem;
   display: flex;
   gap: var(--mono-space-3);
   align-items: flex-start;
@@ -700,9 +702,6 @@ textarea.mono-input { resize: vertical; min-block-size: 5rem; }
   white-space: pre-wrap;
   display: block;
 }
-
-/* @part message avatar */
-.mono-message > .mono-avatar { --mono-control: 2rem; }
 
 /* @part message-body */
 .mono-message-body {
@@ -951,6 +950,7 @@ label.mono-setting { cursor: pointer; }
 
 /* @part notification */
 .mono-notification {
+  --mono-avatar-size: 2rem;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto 0.5rem;
   align-items: center;
@@ -971,7 +971,7 @@ label.mono-setting { cursor: pointer; }
 }
 
 /* @part notification avatar */
-.mono-notification .mono-avatar { --mono-control: 2rem; margin-inline-end: var(--mono-space-1); }
+.mono-notification .mono-avatar { margin-inline-end: var(--mono-space-1); }
 
 /* @part notification-body */
 .mono-notification-body { display: grid; gap: var(--mono-space-1); }
@@ -1023,6 +1023,7 @@ label.mono-setting { cursor: pointer; }
 
 /* @part task */
 .mono-task {
+  --mono-avatar-size: 1.5rem;
   display: grid;
   gap: var(--mono-space-3);
   padding: var(--mono-space-4);
@@ -1035,9 +1036,6 @@ label.mono-setting { cursor: pointer; }
 button.mono-task { cursor: pointer; }
 button.mono-task:hover { border-color: var(--mono-outline); }
 .mono-task small { color: var(--mono-muted); font-size: var(--mono-xs); }
-
-/* @part task avatar */
-.mono-task .mono-avatar { --mono-control: 1.5rem; }
 
 /* @part dropzone */
 .mono-dropzone {
