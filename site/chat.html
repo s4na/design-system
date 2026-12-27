@@ -77,6 +77,11 @@
       #log { padding-block: .75rem; gap: 1rem; }
       .tasks { gap: 0; }
     }
+    @media (max-height: 352px) {
+      .mono-shell { min-height: 0; }
+      #hint, #latest { display: none; }
+      #dock { padding-bottom: .375rem; }
+    }
     @media (pointer: fine) { #format { font-size: .8125rem; } }
     @media (max-width: 360px) {
       .mono-thread, #dock { padding-inline: .625rem; }

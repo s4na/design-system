@@ -1,3 +1,4 @@
+import { showOverlay } from './overlay.js'
 import { initTagField, tagFieldExample } from './tagfield.js'
 import { groups, parts } from './catalog.js'
 import { icon } from './icons.js'
@@ -245,7 +246,7 @@ function search() {
 function openSearch() {
   query.value = ''
   search()
-  dialog.showModal()
+  showOverlay(dialog)
   query.focus()
 }
 
@@ -270,7 +271,8 @@ theme.onclick = () => {
 document.querySelector('.search-trigger').onclick = openSearch
 dialog.querySelector('button').onclick = () => dialog.close()
 dialog.onclick = e => {
-  if (e.target === dialog || e.target.closest('a')) dialog.close()
+  if (e.target === dialog) dialog.close()
+  else if (e.target.closest('a')) dialog.close('navigate')
 }
 query.oninput = search
 dialog.onkeydown = e => {
