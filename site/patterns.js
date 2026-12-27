@@ -132,7 +132,6 @@ export function selectPattern(pattern, parts, notify) {
   }
   const select = area.querySelector('.pattern-select')
   select.value = pattern.id
-  select.onchange = () => { location.hash = '#patterns/' + select.value }
   const screens = area.querySelector('.screens')
   if (!screens.childElementCount) setupPreview(screens)
   const panel = screens.querySelector('.preview-dialog')

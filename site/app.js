@@ -21,6 +21,17 @@ let group = groups[0]
 let layout = 'grid'
 let timer
 
+function switchPattern(hash) {
+  // Switching examples is a tab change, not a jump back to the heading.
+  if (location.hash !== hash) {
+    // The landing page URL can refer to any previously mounted example.
+    const example = overview.querySelector('.example-links [aria-current]').hash
+    history.replaceState({ ...history.state, example }, '')
+    history.pushState(null, '', hash)
+  }
+  route(true)
+}
+
 function home() {
   main.innerHTML = `<section class="hero">
     <div>
@@ -54,6 +65,8 @@ function home() {
     </div>
     <div id="gallery"></div>
   </section>`
+  const selector = main.querySelector('.pattern-select')
+  selector.onchange = () => switchPattern('#patterns/' + selector.value)
   main.querySelector('.gallery-search input').oninput = showGallery
   main.querySelector('.category').onchange = e => {
     group = e.target.value
@@ -138,7 +151,9 @@ function detail(part) {
   })
 }
 
-function route() {
+function route(keepPosition = false) {
+  const preview = overview.querySelector('.preview-dialog[open]')
+  if (preview) preview.close()
   notice.textContent = ''
   const hash = location.hash.split('?')[0]
   const part = parts.find(p => hash === `#component/${p.id}`)
@@ -163,7 +178,8 @@ function route() {
     const mounted = main.querySelector('#patterns')
     if (!mounted) home()
     else if (!main.querySelector('#gallery').childElementCount) showGallery()
-    if (!mounted || pattern) selectPattern(pattern || patterns[0], parts, notify)
+    const previous = patterns.find(p => history.state?.example === '#patterns/' + p.id)
+    if (!mounted || pattern || previous) selectPattern(pattern || previous || patterns[0], parts, notify)
   }
 
   const active = part ? '#components' : pattern ? '#patterns/chat' : hash
@@ -171,6 +187,7 @@ function route() {
     if (link.hash === active) link.setAttribute('aria-current', 'page')
     else link.removeAttribute('aria-current')
   }
+  if (keepPosition) return
   const section = pattern ? '#patterns' : hash === '#components' ? hash : null
   const target = main.querySelector(section || '.docs')
   target?.focus({ preventScroll: true })
@@ -293,7 +310,15 @@ document.addEventListener('click', e => {
   const link = e.target.closest('a')
   if (button === menu) toggleMenu(menu.getAttribute('aria-expanded') !== 'true')
   else if (menu.getAttribute('aria-expanded') === 'true') toggleMenu(false)
-  if (link?.hash && link.hash === location.hash && !e.defaultPrevented) route()
+  if (link?.hash && !e.defaultPrevented && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+    if (link.closest('.example-links')) {
+      e.preventDefault()
+      switchPattern(link.hash)
+    } else if (link.hash === location.hash) {
+      e.preventDefault()
+      route()
+    }
+  }
   if (!button) return
   if (button.hasAttribute('data-copy')) copy(button)
   if (button.dataset.group) { group = button.dataset.group; showGallery() }
@@ -306,5 +331,29 @@ app.addEventListener('submit', e => {
   notify('フォームの入力例です。送信は行いません。')
 })
 
-window.addEventListener('hashchange', route)
+// Capture the row before a phone rotates. A change of column count can
+// otherwise move the reader dozens of cards away from the one in view.
+let readingAnchor
+window.addEventListener('orientationchange', () => {
+  if (overview.hidden || !scrollY || document.querySelector(':modal')) return
+  const edge = () => Math.max(0, document.querySelector('.masthead').getBoundingClientRect().bottom)
+  const top = edge()
+  const sections = overview.querySelectorAll('.examples-heading, .screens, .example-info, .controls, .tile')
+  const first = [...sections].find(el => el.getBoundingClientRect().bottom > top)
+  if (!first || first.getBoundingClientRect().top > top + 32) return
+  // Keep the original column when rotating back without leaving the row.
+  if (!readingAnchor?.isConnected || readingAnchor.offsetTop !== first.offsetTop) readingAnchor = first
+  const anchor = readingAnchor
+  const before = anchor.getBoundingClientRect()
+  const fraction = (before.top - top) / before.height
+  requestAnimationFrame(() => {
+    if (!anchor.isConnected || overview.hidden) return
+    const after = anchor.getBoundingClientRect()
+    window.scrollBy(0, after.top - edge() - fraction * after.height)
+  })
+})
+
+// Render before the browser restores the previous scroll position. A
+// hashchange listener runs afterwards and would overwrite that restoration.
+window.addEventListener('popstate', () => route())
 route()
