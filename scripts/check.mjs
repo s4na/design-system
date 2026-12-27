@@ -1,4 +1,5 @@
 import './check-subset.mjs'
+import { inlineStyles } from '../site/subset.js'
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
@@ -54,16 +55,42 @@ function smoke(exampleControl) {
     try {
       checkWidth()
       const cssURL = new URL('./mono.css', location.href).href
-      const sheet = [...document.styleSheets].find(s => s.href === cssURL)
+      const sheet = [...document.styleSheets].find(s => s.href === cssURL || s.ownerNode.hasAttribute('data-mono-styles'))
       expect(sheet?.cssRules.length, 'Missing or empty mono.css')
       if (exampleControl) {
-        expect(sheet.ownerNode.getAttribute('href') === './mono.css', 'Use the local ./mono.css')
-        const extra = performance.getEntriesByType('resource').find(r => r.name !== cssURL && !r.name.startsWith('data:'))
+        expect(sheet.ownerNode.hasAttribute('data-mono-styles'), 'Missing standalone CSS')
+        const extra = performance.getEntriesByType('resource').find(r => !r.name.startsWith('data:'))
         expect(!extra, `Unexpected asset: ${extra?.name}`)
         const controls = [...document.querySelectorAll(exampleControl)]
         const visible = controls.some(el => el.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
         expect(document.body.innerText.trim() && visible,
           `Missing visible content or ${exampleControl}`)
+        if (location.pathname.endsWith('/library.html')) {
+          const items = document.querySelector('#items')
+          const detail = document.querySelector('#detail')
+          const first = items.querySelector('button')
+          first.click()
+          expect(detail.open, 'Card did not open')
+          checkWidth(detail)
+          const input = detail.querySelector('#tags input')
+          input.value = '試作'
+          const enter = options => input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ...options }))
+          enter({ isComposing: true })
+          expect(input.value === '試作', 'IME committed a tag during composition')
+          enter()
+          expect(detail.querySelector('[aria-label="試作を削除"]'), 'Could not add a tag')
+          const remove = detail.querySelector('#remove')
+          remove.focus()
+          remove.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
+          expect(document.activeElement === detail.querySelector('#done'), 'Unsafe focus after moving to next card')
+          detail.querySelector('#prev').click()
+          const closed = new Promise(resolve => detail.addEventListener('close', resolve, { once: true }))
+          remove.click()
+          await closed
+          expect(!items.contains(first), 'Deleted card still visible')
+          document.querySelector('#restore').click()
+          expect(items.querySelector('button').innerText.includes('試作'), 'Undo lost edited tags')
+        }
         result.textContent ||= 'PASS: standalone example'
         return
       }
@@ -164,6 +191,7 @@ function smoke(exampleControl) {
 const mime = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml' }
 const examples = {
   'chat.html': '.mono-composer textarea',
+  'library.html': '#items button.mono-media-card',
   'dashboard.html': '#rows input',
   'setup.html': '#setup #name',
   'calendar.html': '.mono-calendar button[aria-pressed="true"]',
@@ -188,6 +216,7 @@ const server = createServer((req, res) => {
     let body = readFileSync(new URL(path, site), 'utf8')
     // Only instrument direct test frames, not examples embedded inside the catalog.
     if (req.url.endsWith('?smoke')) {
+      if (examples[path]) body = inlineStyles(css, body)
       const control = JSON.stringify(examples[path] ?? null)
       body = body.replace(/<head\b[^>]*>/i, tag => `${tag}<script>(${smoke})(${control})</script>`)
     }

@@ -45,9 +45,10 @@ export function guide() {
     ${codeBlock(`<link rel="stylesheet" href="https://s4na.github.io/design-system/css/button.css">
 <button type="button" class="mono-button">保存</button>`)}
     </details>
-    <details class="guide-full"><summary>既存の HTML から CSS を抽出する</summary>
-    <p>Build CSS の「HTML から CSS を作る」に貼り付けると、ブラウザー内でクラス名を読み取ります。リポジトリでは次のコマンドでも生成できます。文字列を組み合わせて作るクラス名は完全な名前を列挙してください。</p>
-    ${codeBlock('node scripts/export.mjs --from index.html account.html > mono.custom.css', 'Shell')}
+    <details class="guide-full"><summary>HTML、JSX、TSX から CSS を抽出する</summary>
+    <p>Build CSS の「HTML から CSS を作る」に貼り付けると、ブラウザー内でクラス名を読み取ります。class と className の両方に対応しています。リポジトリでは、必要なファイルだけを指定して次のように生成できます。文字列を組み合わせて作るクラス名は完全な名前を列挙してください。</p>
+    ${codeBlock('node scripts/export.mjs --from index.html account.html > mono.custom.css\nnode scripts/export.mjs --from src/Gallery.tsx src/Editor.jsx > src/mono.custom.css', 'Shell')}
+    <p>生成した CSS を使う画面からだけ読み込みます。カタログのコードやほかの部品は読み込まれません。入力は実行されませんが、コメントの中に書いたクラス名が含まれることがあります。</p>
     </details>
 
     <h2>2. コンポーネントを組み合わせる</h2>
@@ -77,6 +78,19 @@ export function guide() {
   --mono-aside: 16rem;
 }`, 'CSS')}
     <p><a href="#patterns/chat">画面例</a>では、PC からスマートフォン幅（390px）、タブレット幅（768px）、表示領域いっぱいの幅を切り替えられます。チャットでは、幅が 42rem 以下になると会話履歴がメニューに移ります。広い画面での履歴欄の幅は --mono-rail で変更できます。</p>
+
+    <details class="guide-full"><summary>画像一覧を狭い列やサイドバーに組み込む</summary>
+    <p><a href="#customize?parts=media-grid,media-card,cover">画像一覧に使う CSS を選択</a>して保存します。次の例では、列幅を 12rem 以上に保ちながら画像を並べます。それより狭い親要素の中では、使える幅に収まる 1 列になります。画像のパスと名前は手元のものに置き換えてください。</p>
+    ${codeBlock(`<div class="mono-media-grid" data-view="grid" style="--mono-media-min: 12rem">
+  <article class="mono-media-card">
+    <span class="mono-cover" style="--mono-fit: contain">
+      <img src="./poster.png" loading="lazy" alt="">
+    </span>
+    <div><strong>展示ポスター</strong><small>印刷用</small></div>
+  </article>
+</div>`)}
+    <p>data-view を list に変えると、画像と説明が横に並びます。<a href="#component/rating">星評価</a>にはラジオボタンを使います。<a href="#component/tag-field">タグ入力</a>の候補表示と編集には、使用例の JavaScript を使うか、アプリの処理をつないでください。<a href="#patterns/library">素材ライブラリ</a>で一連の操作とコードを確認できます。</p>
+    </details>
 
     <h2>5. 配色や余白を調整する</h2>
     <p>背景と文字には <a href="#tokens">デザイントークン</a>を使います。読み込んだ CSS の後で CSS 変数を上書きすると、全体の見た目を調整できます。</p>

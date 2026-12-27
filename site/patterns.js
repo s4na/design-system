@@ -9,6 +9,11 @@ export const patterns = [
     parts: ['message', 'thread', 'composer', 'suggestion', 'typing', 'attachment', 'code-block', 'nav', 'shell', 'toolbar', 'drawer'],
   },
   {
+    id: 'library', name: 'Library', label: '素材ライブラリ',
+    info: '画像を追加して、タグや評価で絞り込めます。詳細ではメモやタグを編集でき、削除した画像は元に戻せます。ファイルは端末内で処理し、編集内容は再読み込みで消えます。',
+    parts: ['media-grid', 'media-card', 'cover', 'facets', 'inspector', 'queue', 'rating', 'tag-field'],
+  },
+  {
     id: 'dashboard', name: 'Dashboard', label: '記事のアクセス分析',
     info: '集計期間を選び、棒グラフで週ごとの閲覧数を確認できます。記事の検索、並べ替え、複数ページの選択、CSV 保存を試せます。',
     parts: ['metric', 'trend', 'bars', 'sparkline', 'sort', 'bulk', 'table', 'pagination'],

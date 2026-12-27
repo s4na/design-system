@@ -18,6 +18,7 @@ function check(label, markup, output) {
   assert(output.includes(license), `${label}: missing MIT license`)
   assert(!output.includes('[class^="mono-"]') && !output.includes('[class*=" mono-"]'),
     `${label}: base styles should only target the selected components`)
+  assert.equal(output.match(/^  --mono-bg:/gm)?.length, 2, `${label}: page background missing in one or both themes`)
   assert(!/@import\b|url\((?!\s*['"]?(?:data:|#))/i.test(output), `${label}: unexpected external dependency`)
 
   const combined = output + markup
@@ -51,11 +52,26 @@ for (const part of parts) {
   check(part.id, Object.values(part.examples).join('\n'), output)
 }
 
-// The avatar sizing rule only applies when both components are present.
-const boardWithAvatar = parts.filter(part => ['board', 'avatar'].includes(part.id))
-const boardCSS = componentCSS(css, boardWithAvatar)
-check('board + avatar', boardWithAvatar.flatMap(part => Object.values(part.examples)).join('\n'), boardCSS)
-assert(boardCSS.includes('.mono-task .mono-avatar'), 'Missing avatar sizing inside board tasks')
+// Separately loaded files must cooperate without importing the other component.
+const avatar = componentCSS(css, parts.filter(part => part.id === 'avatar'))
+assert(avatar.includes('var(--mono-avatar-size, var(--mono-control))'))
+for (const [id, size] of [['board', '1.5rem'], ['thread', '2rem']]) {
+  const parent = componentCSS(css, parts.filter(part => part.id === id))
+  assert(parent.includes('--mono-avatar-size: ' + size), id + ': missing contextual avatar size')
+  assert(!parent.includes('.mono-avatar'), id + ': includes unrelated avatar rules')
+}
+
+const table = '<table class="mono-table"></table>'
+const wrapper = '<div class="mono-table-scroll">'
+const joint = '.mono-table-scroll > .mono-table'
+assert(subset(css, wrapper + table + '</div>').includes(joint))
+assert(!subset(css, table).includes(joint) && !subset(css, wrapper + '</div>').includes(joint))
+
+const badge = '<span class="mono-badge">A</span>'
+const assets = '<link href="./mono-button.css"><img src="mono-input.svg"><a download="mono-task.md"></a>'
+assert.equal(subset(css, assets + badge), subset(css, badge), 'Asset filenames pulled in unused styles')
+assert.throws(() => subset(css, assets), /No matching components/)
+assert(subset(css, "document.querySelector('.mono-button.active')").includes('.mono-button'))
 
 const inline = subset(css, '<div class="mono-stack" style="box-shadow:VAR( --mono-shadow )"></div>')
 assert.equal(inline.match(/--mono-shadow:/g)?.length, 2, 'Preserve both themes for tokens used in inline CSS')

@@ -7,14 +7,17 @@
   <link rel="stylesheet" href="./mono.css">
   <style>
     body { margin: 0; background: var(--mono-bg); }
-    .mono-inbox {
+    .inbox {
+      color: var(--mono-fg);
+      font: 400 var(--mono-sm)/1.5 var(--mono-font);
+      overflow-wrap: anywhere;
       display: grid;
       grid-template-columns: clamp(20rem, 35%, 25rem) minmax(0, 1fr);
       height: 100dvh;
     }
-    .mono-inbox > section { overflow: auto; }
-    .mono-inbox-list { border-inline-end: 1px solid var(--mono-border); }
-    .mono-inbox header {
+    .inbox > section { overflow: auto; }
+    .inbox-list { border-inline-end: 1px solid var(--mono-border); }
+    .inbox header {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -22,26 +25,26 @@
       gap: var(--mono-space-2);
       padding: var(--mono-space-4);
     }
-    .mono-inbox-list header { padding-bottom: 0; }
-    .mono-inbox-list header button { font-size: var(--mono-xs); }
-    .mono-inbox .mono-segmented { margin: var(--mono-space-3) var(--mono-space-4); }
-    .mono-inbox-items { display: grid; gap: var(--mono-space-1); padding: 0 var(--mono-space-2) var(--mono-space-2); }
-    .mono-inbox-detail header { border-bottom: 1px solid var(--mono-border); }
-    .mono-inbox-detail article { max-width: 36rem; margin-inline: auto; padding: clamp(1rem, 4vw, 3rem); gap: var(--mono-space-5); }
-    .mono-inbox-detail .mono-heading { font-size: var(--mono-xl); letter-spacing: -0.03em; }
-    .mono-inbox-detail .mono-empty { min-height: 100%; box-sizing: border-box; }
-    .mono-inbox-cover { width: 100%; max-height: 14rem; border-radius: var(--mono-radius); background: #111; }
+    .inbox-list header { padding-bottom: 0; }
+    .inbox-list header button { font-size: var(--mono-xs); }
+    .inbox .mono-segmented { margin: var(--mono-space-3) var(--mono-space-4); }
+    .inbox-items { display: grid; gap: var(--mono-space-1); padding: 0 var(--mono-space-2) var(--mono-space-2); }
+    .inbox-detail header { border-bottom: 1px solid var(--mono-border); }
+    .inbox-detail article { max-width: 36rem; margin-inline: auto; padding: clamp(1rem, 4vw, 3rem); gap: var(--mono-space-5); }
+    .inbox-detail .mono-heading { font-size: var(--mono-xl); letter-spacing: -0.03em; }
+    .inbox-detail .mono-empty { min-height: 100%; box-sizing: border-box; }
+    .inbox-cover { width: 100%; max-height: 14rem; border-radius: var(--mono-radius); background: #111; }
     @media (max-width: 42rem) {
-      .mono-inbox { grid-template-columns: minmax(0, 1fr); }
-      .mono-inbox-list { border: 0; }
-      .mono-inbox:has(article) .mono-inbox-list,
-      .mono-inbox:not(:has(article)) .mono-inbox-detail { display: none; }
+      .inbox { grid-template-columns: minmax(0, 1fr); }
+      .inbox-list { border: 0; }
+      .inbox:has(article) .inbox-list,
+      .inbox:not(:has(article)) .inbox-detail { display: none; }
     }
   </style>
 </head>
 <body>
-  <main class="mono-inbox">
-    <section class="mono-inbox-list" aria-label="通知一覧">
+  <main class="inbox">
+    <section class="inbox-list" aria-label="通知一覧">
       <header>
         <div class="mono-row">
           <h1 class="mono-heading">受信トレイ</h1>
@@ -53,9 +56,9 @@
         <label><input type="radio" name="filter" value="all" checked>すべて</label>
         <label><input type="radio" name="filter" value="unread">未読</label>
       </div>
-      <div class="mono-inbox-items"></div>
+      <div class="inbox-items"></div>
     </section>
-    <section class="mono-inbox-detail" aria-label="通知の詳細"></section>
+    <section class="inbox-detail" aria-label="通知の詳細"></section>
   </main>
 
   <template id="notification">
@@ -87,7 +90,7 @@
     </article>
   </template>
   <template id="cover">
-    <svg class="mono-inbox-cover" viewBox="0 0 520 190" role="img" aria-label="白い円弧を重ねた黒地の表紙案、FORM 第1号">
+    <svg class="inbox-cover" viewBox="0 0 520 190" role="img" aria-label="白い円弧を重ねた黒地の表紙案、FORM 第1号">
       <g fill="none" stroke="#fff" stroke-width="2">
         <circle cx="390" cy="95" r="140"/><circle cx="390" cy="95" r="130"/>
         <circle cx="390" cy="95" r="120"/><circle cx="390" cy="95" r="110"/>
@@ -119,8 +122,8 @@
         message: '入稿日を金曜日に変更しました。木曜日の午前中までに最終チェックをお願いします。' },
     ]
 
-    const items = document.querySelector('.mono-inbox-items')
-    const pane = document.querySelector('.mono-inbox-detail')
+    const items = document.querySelector('.inbox-items')
+    const pane = document.querySelector('.inbox-detail')
     const count = document.querySelector('#count')
     const readAll = document.querySelector('#read-all')
     const unreadOnly = document.querySelector('[value="unread"]')
