@@ -51,7 +51,19 @@ body {
 
 - 初期設定はライトテーマです。`<html data-mono-theme="dark">` でダークテーマに切り替えられます。画面の一部にも `data-mono-theme="light"` または `"dark"` を指定できます。
 - エラーにだけ赤を使い、理由や対処方法を文字で添えます。[入力エラーの例](https://s4na.github.io/design-system/#component/input)で確認できます。
-- `mono-stack` で縦に、`mono-row` で横に並べます。`mono-grid` は親要素の幅に応じて列数を調整します。
+
+## 画面幅に合わせて配置する
+
+HTML の `head` に上の例のように `viewport` を指定します。部品は親要素の幅に合わせて配置が変わるため、PC のサイドバーのように狭い場所でも使えます。
+
+| 用途 | 使い方 |
+| --- | --- |
+| [入力欄やカード](https://s4na.github.io/design-system/#component/grid) | `mono-grid` で囲むと、列の最小幅 `--mono-column-min`（初期値 `14rem`）を基準に列数が変わります。 |
+| [ボタン](https://s4na.github.io/design-system/#component/stack) | `mono-row mono-row--fill` で等幅に広げ、収まらなければ折り返します。折り返す基準は `--mono-item-min`（初期値 `10rem`）です。常に縦に並べる場合は `mono-stack` を使います。 |
+| [項目名と値](https://s4na.github.io/design-system/#component/description) | `mono-description` の幅が `20rem` 以下になると、項目名の下に値を表示します。 |
+| [列の多い表](https://s4na.github.io/design-system/#component/table) | `mono-table` を `mono-table-scroll` で囲むと表だけが横にスクロールします。表の最小幅は `--mono-table-min`（初期値 `32rem`）です。 |
+
+PC では[導入ガイド](https://s4na.github.io/design-system/#guide)の「プレビューの幅を 320px にする」で、入力欄が縦に並ぶ様子を試せます。
 
 ## 開発と検証
 
@@ -63,7 +75,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory site
 
 部品を追加する場合は `site/mono.css` にスタイルを、`site/catalog.js` に使い方と HTML を追加します。各使用例の HTML をプレビューとコピーの両方に使います。
 
-Node.js 22 以降と Chrome を用意すると、次のコマンドで配布用 CSS の外部参照、ライセンス、使用例、テーマの切り替え、ページ遷移を検証できます。必要に応じて環境変数 `CHROME` にブラウザーの実行ファイルを指定してください。
+Node.js 22 以降と Chrome を用意すると、次のコマンドで配布用 CSS の外部参照とライセンスを確認できます。さらに幅 320px、768px、1280px で使用例、折り返し、テーマの切り替え、ページ遷移を検証します。必要に応じて環境変数 `CHROME` にブラウザーの実行ファイルを指定してください。
 
 ```sh
 node scripts/check.mjs

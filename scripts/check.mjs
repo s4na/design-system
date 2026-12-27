@@ -18,6 +18,7 @@ for (const [, , url] of css.matchAll(/url\(\s*(['"]?)(.*?)\1\s*\)/gis)) {
 // Injected only by the local test server, before the site's own scripts run.
 function smoke() {
   const errors = []
+  const mobile = innerWidth < 600
   window.addEventListener('error', e => errors.push(e.message || e.target.outerHTML), true)
   window.addEventListener('unhandledrejection', e => errors.push(String(e.reason)))
 
@@ -25,16 +26,32 @@ function smoke() {
     if (errors.length || !condition) throw new Error(`${location.hash || 'Home'}: ${errors.join(', ') || message}`)
   }
 
+  function checkWidth(element = document.documentElement) {
+    expect(element.scrollWidth <= element.clientWidth,
+      `${element.id || element.className || element.tagName} overflows (${element.scrollWidth}px in ${element.clientWidth}px)`)
+  }
+
+  function checkColumns(grid, stacked = mobile) {
+    checkWidth(grid)
+    const [first, second] = grid.children
+    expect((first.offsetTop !== second.offsetTop) === stacked,
+      `${grid.className} should ${stacked ? 'stack' : 'use multiple columns'} at ${grid.clientWidth}px`)
+  }
+
   async function visit(hash) {
     const changed = new Promise(resolve => addEventListener('hashchange', resolve, { once: true }))
     location.hash = hash
     await changed
+    checkWidth()
     return document.querySelector('main').innerText.trim()
   }
 
   window.addEventListener('load', async () => {
-    const result = document.createElement('output')
+    const result = frameElement.previousElementSibling
     try {
+      checkWidth()
+      checkColumns(document.querySelector('#gallery'))
+      for (const sample of document.querySelectorAll('#gallery .sample')) checkWidth(sample)
       const sheet = [...document.styleSheets].find(s => s.href?.endsWith('/mono.css'))
       expect(sheet?.cssRules.length, 'Missing or empty mono.css')
       const background = () => getComputedStyle(document.documentElement).getPropertyValue('--mono-bg')
@@ -44,10 +61,19 @@ function smoke() {
 
       const routes = [...document.querySelectorAll('#gallery a[href^="#component/"]')].map(a => a.hash)
       expect(routes.length >= 20 && new Set(routes).size === routes.length, 'Missing or duplicate components')
+      expect(routes.includes('#component/grid'), 'Missing Grid demo')
       const styles = [...sheet.cssRules].map(rule => rule.cssText).join('\n')
       const classes = new Set(styles.match(/\.mono-[\w-]+/g))
       const snippets = new Set()
       function checkSnippet() {
+        checkWidth(document.querySelector('#preview'))
+        const row = document.querySelector('#preview .mono-row--fill')
+        if (row) checkColumns(row)
+        const table = document.querySelector('#preview .mono-table-scroll')
+        if (mobile && table) {
+          expect(table.scrollWidth > table.clientWidth && ['auto', 'scroll'].includes(getComputedStyle(table).overflowX),
+            'The wide table should scroll inside its wrapper')
+        }
         const source = document.querySelector('#source')?.textContent.trim()
         expect(source && !snippets.has(source), 'Missing or duplicate example')
         snippets.add(source)
@@ -65,8 +91,17 @@ function smoke() {
       for (const route of routes) {
         await visit(route)
         checkSnippet()
+        if (route === '#component/grid') {
+          const grid = document.querySelector('#preview .mono-grid')
+          checkColumns(grid)
+          // The grid must also reflow inside a narrow parent on desktop.
+          grid.style.width = '10rem'
+          checkColumns(grid, true)
+          grid.style.removeProperty('width')
+        }
         for (const button of document.querySelectorAll('[data-variant][aria-pressed="false"]')) {
           button.click()
+          checkWidth()
           checkSnippet()
         }
       }
@@ -80,12 +115,18 @@ function smoke() {
     } catch (error) {
       result.textContent = error.stack
     }
-    document.documentElement.replaceChildren(result)
   })
 }
 
 const mime = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml' }
+// Chrome can clamp the window to 500px. Frames give each run an exact CSS viewport.
+const widths = [320, 768, 1280]
 const server = createServer((req, res) => {
+  if (req.url === '/') {
+    const frames = widths.map(width =>
+      `<output></output><iframe src="/design-system/" width="${width}" height="900"></iframe>`)
+    return res.writeHead(200, { 'Content-Type': 'text/html' }).end('<!doctype html>' + frames.join(''))
+  }
   const file = req.url.match(/^\/design-system\/([\w.-]*)(?:\?.*)?$/)?.[1] ?? null
   if (file === null || (file && !mime[extname(file)])) return res.writeHead(404).end()
   try {
@@ -105,11 +146,14 @@ try {
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
   const { stdout } = await promisify(execFile)(chrome, [
     '--headless', '--dump-dom', '--virtual-time-budget=5000', '--no-first-run',
-    `--user-data-dir=${profile}`, `http://127.0.0.1:${server.address().port}/design-system/`
+    `--user-data-dir=${profile}`, `http://127.0.0.1:${server.address().port}/`
   ], { timeout: 30000 })
-  const result = stdout.match(/<html[^>]*><output>(.*?)<\/output><\/html>/s)?.[1]
-  assert(result?.startsWith('PASS:'), result || 'Chrome did not finish the smoke test')
-  console.log(result)
+  const results = [...stdout.matchAll(/<output>(.*?)<\/output>/gs)]
+  widths.forEach((width, i) => {
+    const result = results[i]?.[1]
+    assert(result?.startsWith('PASS:'), `${width}px: ${result || 'Chrome did not finish the smoke test'}`)
+    console.log(`${width}px: ${result}`)
+  })
 } finally {
   server.close()
   rmSync(profile, { recursive: true, force: true, maxRetries: 3 })

@@ -3,6 +3,11 @@ import { icon } from './icons.js'
 export const download = `<a class="mono-button mono-button--outline" href="./mono.css" download>
   ${icon('download', 17)} CSS をダウンロード</a>`
 
+export const widthOption = `<label class="mono-switch width-option">
+  <input type="checkbox" role="switch">
+  プレビューの幅を 320px にする
+</label>`
+
 function escapeHTML(text) {
   return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 }
@@ -24,7 +29,9 @@ export function guide() {
 
     <h2>1. CSS を読み込む</h2>
     <p>ダウンロードした mono.css を HTML と同じフォルダーに置いて、head に次の行を追加します。</p>
-    ${codeBlock('<link rel="stylesheet" href="./mono.css">')}
+    ${codeBlock(`<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="./mono.css">`)}
+    <p>viewport の指定がすでにある場合は、link 要素だけを追加してください。</p>
     <p>すぐに試す場合は、公開 URL から直接読み込めます。この URL は最新版を指すため、本番環境ではファイルを保存して使うことをおすすめします。</p>
     ${codeBlock('<link rel="stylesheet" href="https://s4na.github.io/design-system/mono.css">')}
 
@@ -34,7 +41,14 @@ export function guide() {
     ${codeBlock(sample)}
     <p>送信先の /subscribe は自分のサイトに合わせて変更してください。フォームの送信処理やデータの保存はアプリ側で実装します。</p>
 
-    <h2>3. 配色や余白を調整する</h2>
+    <h2>3. 使える幅に合わせて並べる</h2>
+    <p><a href="#component/grid">mono-grid</a> は親要素の幅に合わせて列数を変えます。下の例では、入力欄 2 つと間隔が収まる幅があれば横に並びます。スマートフォンや狭いサイドバーでは縦に並びます。</p>
+    ${widthOption}
+    <div class="demo">${responsiveFields}</div>
+    ${codeBlock(responsiveFields)}
+    <p>列の最小幅は --mono-column-min で指定します。初期値は 14rem です。ボタンを並べるときは <a href="#component/stack">mono-row--fill</a>、列が多い表では <a href="#component/table">mono-table-scroll</a> を使えます。</p>
+
+    <h2>4. 配色や余白を調整する</h2>
     <p>背景と文字には <a href="#tokens">デザイントークン</a>を使います。mono.css の後で CSS 変数を上書きすると、全体の見た目を調整できます。</p>
     ${codeBlock(`:root {
   --mono-radius: 0.25rem;
@@ -63,6 +77,17 @@ const sample = `<form class="mono-card" action="/subscribe" method="post">
   </label>
   <button class="mono-button" type="submit">登録する</button>
 </form>`
+
+const responsiveFields = `<div class="mono-grid">
+  <label class="mono-field">
+    <span class="mono-label">姓</span>
+    <input class="mono-input" name="family" autocomplete="family-name">
+  </label>
+  <label class="mono-field">
+    <span class="mono-label">名</span>
+    <input class="mono-input" name="given" autocomplete="given-name">
+  </label>
+</div>`
 
 const colors = { bg: '背景', fg: '文字・主な操作', muted: '補足', subtle: '薄い背景', border: '境界線', outline: '入力欄の枠', error: 'エラー' }
 const scales = {
