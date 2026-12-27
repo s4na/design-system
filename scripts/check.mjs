@@ -270,10 +270,16 @@ function smoke(exampleControl) {
       expect(guide && tokens && new Set([guide, tokens, gallery]).size === 3, 'Guide or tokens page missing')
       expect(document.querySelector('#gallery'), 'Cannot return to the gallery')
       const input = document.querySelector('.gallery-search input')
-      input.value = '．ｍｏｎｏ－ｂｕｔｔｏｎ'
-      input.dispatchEvent(new Event('input'))
-      const first = document.querySelector('#gallery .tile > a')
-      expect(first?.hash === '#component/button', 'Full-width CSS class did not find Button first')
+      function searchFor(query, id) {
+        input.value = query
+        input.dispatchEvent(new Event('input'))
+        const first = document.querySelector('#gallery .tile > a')
+        expect(first?.hash === '#component/' + id, `Expected ${id} first for ${query}`)
+        return first
+      }
+      searchFor('.mono-error', 'input')
+      searchFor('.mono-toast--floating', 'toast')
+      const first = searchFor('．ｍｏｎｏ－ｂｕｔｔｏｎ', 'button')
       first.click()
       expect(document.querySelector('.docs h1')?.textContent === 'Button', 'Wrong detail page')
       // The frames share a session history. Use the Components route to return independently.

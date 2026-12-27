@@ -242,8 +242,9 @@ async function copy(button) {
 
 // Index the example classes once for both the gallery and site search.
 const components = parts.map(p => {
-  const classes = new Set(Object.values(p.examples).join(' ').match(/mono-[\w-]+/g))
-  return { ...p, url: '#component/' + p.id, tags: [p.group, p.id, ...classes].join(' ') }
+  const source = [p.guidance, ...Object.values(p.examples)].join(' ')
+  const classes = new Set(source.match(/mono-[\w-]+/g))
+  return { ...p, url: '#component/' + p.id, classes, tags: [p.group, p.id, ...classes].join(' ') }
 })
 const pages = [
   ...patterns.map(p => ({ name: p.name, label: p.label, url: '#patterns/' + p.id, tags: 'patterns 画面例 ' + p.info })),
@@ -257,17 +258,18 @@ function matches(items, value) {
   const term = value.normalize('NFKC').trim().toLowerCase().replace(/^\.(?=mono-)/, '')
   if (!term) return items
   // Enter opens the first result. Prefer the component itself over examples that use it.
-  const exact = [], names = [], related = []
+  const exact = [], byClass = [], names = [], related = []
   for (const p of items) {
     const name = p.name.toLowerCase()
     const label = p.label.toLowerCase()
-    const ownClass = p.id && (term === 'mono-' + p.id ||
-      (term.startsWith('mono-' + p.id + '--') && p.tags.includes(term)))
+    const classMatch = p.classes?.has(term)
+    const ownClass = classMatch && (term === 'mono-' + p.id || term.startsWith('mono-' + p.id + '--'))
     if (term === name || term === label || term === p.id || ownClass) exact.push(p)
+    else if (classMatch) byClass.push(p)
     else if (name.includes(term) || label.includes(term)) names.push(p)
     else if (p.tags.toLowerCase().includes(term)) related.push(p)
   }
-  return exact.concat(names, related)
+  return exact.concat(byClass, names, related)
 }
 
 function search() {
