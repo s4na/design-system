@@ -1,12 +1,26 @@
 # Mono Design System
 
-[カタログ](https://s4na.github.io/design-system/) · [導入ガイド](https://s4na.github.io/design-system/#guide) · [デザイントークン](https://s4na.github.io/design-system/#tokens) · [CSS を入手](https://s4na.github.io/design-system/mono.css)
+[カタログ](https://s4na.github.io/design-system/) · [導入ガイド](https://s4na.github.io/design-system/#guide) · [デザイントークン](https://s4na.github.io/design-system/#tokens) · [CSS を選ぶ](https://s4na.github.io/design-system/#customize) · [全体版 CSS](https://s4na.github.io/design-system/mono.css)
 
-Mono は HTML と CSS で使えるモノクロのデザインシステムです。ボタン、フォーム、ナビゲーション、表、レスポンシブグリッドなど、27 種類の部品を収録しています。配布物は [mono.css](site/mono.css) だけです。JavaScript、外部フォント、パッケージのインストール、ビルドは不要です。
+Mono は白と黒を基調にしたレスポンシブなデザインシステムです。ボタンやフォームからチャットの入力欄、コマンドパレットまで、52 種類の部品を収録しています。HTML から CSS を 1 ファイル読み込むだけで使えます。JavaScript、外部フォント、パッケージのインストール、ビルドは不要です。
+
+## 5 つの画面例を試す
+
+| 画面 | 試せる操作 |
+| --- | --- |
+| [チャット](https://s4na.github.io/design-system/#patterns/chat) | メモや添付したテキストをチェックリストに変換します。途中で止めたり、再編集したり、会話を Markdown で保存したりできます。 |
+| [受信トレイ](https://s4na.github.io/design-system/#patterns/inbox) | 未読の通知だけを表示し、詳細を開いて既読と未読を切り替えます。スマートフォンでは一覧と詳細を別々に表示します。 |
+| [カンバン](https://s4na.github.io/design-system/#patterns/board) | タスクを追加し、担当者を変更します。ドラッグでカードを移動できるほか、編集画面からも進捗を変更できます。 |
+| [ファイル管理](https://s4na.github.io/design-system/#patterns/files) | ファイルを選択して検索や並べ替えを試せます。画面内で `⌘ K` または `Ctrl K` を押すと操作を検索できます。ファイルの内容は読み取りません。 |
+| [設定](https://s4na.github.io/design-system/#patterns/settings) | プロフィールの編集や入力エラーの表示、通知のオン・オフを試せます。実際の通知は届きません。 |
+
+画面例はブラウザー内の JavaScript で動きます。入力内容やファイルは外部に送信せず、再読み込みすると初期状態に戻ります。チャットは改行や読点でメモを区切って整形します。AI や外部 API は使いません。
+
+「単体 HTML を保存」で、必要な CSS と JavaScript を含む HTML をダウンロードできます。「コード」から同じ内容をコピーして使えます。どちらも HTML だけで動きます。
 
 ## 使い始める
 
-`mono.css` を保存し、同じフォルダーの HTML から読み込みます。
+[全体版の mono.css](https://s4na.github.io/design-system/mono.css) を保存し、同じフォルダーの HTML から読み込みます。
 
 ```html
 <!doctype html>
@@ -31,7 +45,20 @@ Mono は HTML と CSS で使えるモノクロのデザインシステムです�
 
 [コンポーネント一覧](https://s4na.github.io/design-system/#components)で部品を選ぶと、見た目や状態を試して HTML をコピーできます。フォームの送信先や、ボタンを押したときの処理はアプリ側で指定します。Popover などの操作にはブラウザー標準の機能を使います。
 
-試すだけなら、`href="https://s4na.github.io/design-system/mono.css"` でも読み込めます。この URL は `main` の更新に合わせて変わるため、同じバージョンを使い続けたい場合はファイルを保存してください。
+試すだけなら、`href="https://s4na.github.io/design-system/mono.css"` でも読み込めます。配信内容は `main` の更新に合わせて変わるため、同じバージョンを使い続けたい場合はファイルを保存してください。
+
+## 必要な部品だけを使う
+
+[CSS を選ぶ](https://s4na.github.io/design-system/#customize)で使う部品にチェックを入れると、ファイルサイズと生成コマンドが表示されます。「CSS を保存」で `mono.custom.css` を保存し、上の例の `href` を `./mono.custom.css` に変えてください。1 種類だけなら部品の詳細ページから「この部品の CSS」で保存できます。
+
+リポジトリのルートから Node.js 22.12 以降で同じ CSS を生成できます。最初のコマンドで部品の ID を確認し、次のコマンドで上の通知設定に使う 2 種類を書き出します。
+
+```sh
+node scripts/export.mjs --list
+node scripts/export.mjs card switch > mono.custom.css
+```
+
+出力には選んだ部品の使用例で使うクラス、その部品のバリエーション、必要な CSS 変数が含まれます。各部品の CSS を別々に読み込むと共通の設定が重複するので、複数使う場合はまとめて生成してください。
 
 ## 見た目を変える
 
@@ -73,16 +100,21 @@ PC では[導入ガイド](https://s4na.github.io/design-system/#guide)の「プ
 python3 -m http.server 8000 --bind 127.0.0.1 --directory site
 ```
 
-部品を追加する場合は `site/mono.css` にスタイルを、`site/catalog.js` に使い方と HTML を追加します。各使用例の HTML をプレビューとコピーの両方に使います。
+部品を追加するときは、次の規約に従います。
 
-Node.js 22 以降と Chrome を用意すると、次のコマンドで配布用 CSS の外部参照とライセンスを確認できます。さらに幅 320px、768px、1280px で使用例、折り返し、テーマの切り替え、ページ遷移を検証します。必要に応じて環境変数 `CHROME` にブラウザーの実行ファイルを指定してください。
+- [site/mono.css](site/mono.css) では、スタイルの直前に `/* @part button */` のようなコメントを行頭から 1 行で書きます。`mono-` を除いたクラス名を指定し、組み合わせて使うスタイルには `/* @part task avatar */` のように複数の名前を並べます。この場合は両方のクラスを使うときだけ出力します。次の `@part` までのルールをまとめて書き出すので、関連するメディアクエリも同じ範囲に置きます。
+- [site/catalog.js](site/catalog.js) または [site/modern.js](site/modern.js) に部品の ID、使い方、HTML を追加します。使用例の HTML はプレビュー、コピー、CSS の抽出に使うため、必要なクラス名を明記します。
+
+Node.js 22.12 以降と Chrome を用意し、次のコマンドで検証します。必要に応じて環境変数 `CHROME` にブラウザーの実行ファイルを指定してください。
 
 ```sh
 node scripts/check.mjs
 ```
 
+全体版と部品ごとに生成した CSS の外部参照やライセンス、使用例に必要なクラスと変数を確認します。Chrome では幅 320px、768px、1280px でカタログと 5 つの画面例を表示し、折り返しやテーマの切り替え、ページ遷移を検証します。
+
 [GitHub Actions](.github/workflows/ci.yml) は PR と `main` の更新時にこの検証と `actionlint`、`ghalint` を実行します。`main` で検証に成功すると `site/` が GitHub Pages に公開されます。
 
 ## ライセンス
 
-[MIT](LICENSE) です。再配布するときは `mono.css` 冒頭の著作権表示とライセンス文を残してください。
+[MIT ライセンス](LICENSE) です。部品を選んで生成した CSS や単体 HTML を再配布する場合も、著作権表示とライセンス文を残してください。

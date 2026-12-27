@@ -1,10 +1,12 @@
 import { groups, parts } from './catalog.js'
 import { icon } from './icons.js'
-import { codeBlock, download, guide, tokens, widthOption } from './docs.js'
+import { codeBlock, guide, tokens, widthOption } from './docs.js'
+import { customize, savePart } from './downloads.js'
+import { patterns, patternSection, selectPattern, syncTheme } from './patterns.js'
 
 const main = document.querySelector('main')
 const menu = document.querySelector('.menu')
-const dialog = document.querySelector('dialog')
+const dialog = document.querySelector('.search-dialog')
 const query = dialog.querySelector('input')
 const results = dialog.querySelector('.results')
 const theme = document.querySelector('[data-theme-toggle]')
@@ -17,14 +19,15 @@ function home() {
   main.innerHTML = `<section class="hero">
     <div>
       <h1>Mono Design System</h1>
-      <p>白と黒を基調にした、依存ゼロのデザインシステム。<br>CSS ファイルひとつで、すぐに使い始められます。</p>
+      <p>白と黒を基調にした、依存ゼロのデザインシステム。<br>必要な部品だけを、1 つの CSS で使えます。</p>
       <div class="hero-actions">
-        <a class="mono-button" href="#guide">はじめる ${icon('right', 17)}</a>
-        ${download}
+        <a class="mono-button" href="#customize">CSS を選ぶ ${icon('right', 17)}</a>
+        <a class="mono-button mono-button--outline" href="#guide">使い方を見る</a>
       </div>
     </div>
     <img src="./layers.svg" alt="" width="480" height="328">
   </section>
+  ${patternSection()}
   <section id="components" tabindex="-1">
     <div class="controls">
       <h2>Components <span aria-live="polite"></span></h2>
@@ -63,19 +66,26 @@ function showGallery() {
 }
 
 function detail(part) {
+  const pattern = patterns.find(p => p.parts.includes(part.id))
   const variants = Object.keys(part.examples)
   main.innerHTML = `<article class="docs" tabindex="-1">
     <a href="#components" class="return">${icon('left', 16)} Components</a>
     <h1>${part.name}</h1>
     <p class="lead">${part.guidance}</p>
+    <div class="part-actions">
+      <button class="mono-button save-part" type="button">${icon('download', 16)} この部品の CSS</button>
+      <a href="#customize">複数の部品を選ぶ</a>
+      ${pattern ? `<a href="#patterns/${pattern.id}">${pattern.name} で試す ${icon('right', 15)}</a>` : ''}
+    </div>
     ${variants.length > 1 ? `<div class="filters" role="group" aria-label="バリエーション">
       ${variants.map(v => `<button data-variant="${v}">${v}</button>`).join('')}
     </div>` : ''}
-    ${['grid', 'stack', 'table', 'description'].includes(part.id) ? widthOption : ''}
+    ${['grid', 'stack', 'table', 'description', 'shell', 'board'].includes(part.id) ? widthOption : ''}
     <div class="demo" id="preview"></div>
     ${codeBlock('', 'HTML', 'source')}
-    <p class="tip"><a href="#guide">導入ガイド</a>に沿って mono.css を読み込んでから、HTML を貼り付けてください。</p>
+    <p class="tip">保存した mono-${part.id}.css を <a href="#guide">導入ガイド</a>の手順で読み込み、HTML を貼り付けてください。全体版や選択版にこの部品が含まれる場合は、HTML だけで使えます。</p>
   </article>`
+  main.querySelector('.save-part').onclick = () => savePart(part).catch(() => notify('CSS を保存できませんでした'))
   function preview(key) {
     main.querySelector('#preview').innerHTML = part.examples[key]
     main.querySelector('#source').textContent = part.examples[key]
@@ -99,27 +109,37 @@ function route() {
   notice.textContent = ''
   const hash = location.hash
   const part = parts.find(p => hash === `#component/${p.id}`)
-  const title = part?.name || (hash === '#tokens' ? 'Tokens' : hash === '#guide' ? 'Guide' : '')
+  const pattern = patterns.find(p => hash === '#patterns/' + p.id || (p === patterns[0] && hash === '#patterns'))
+  const titles = { '#tokens': 'Tokens', '#guide': 'Guide', '#customize': 'Build CSS', '#components': 'Components' }
+  const title = part?.name || pattern?.name || titles[hash]
   document.title = title ? `${title} · Mono Design System` : 'Mono Design System'
 
   if (part) detail(part)
   else if (hash === '#tokens') main.innerHTML = tokens()
   else if (hash === '#guide') main.innerHTML = guide()
-  else home()
+  else if (hash === '#customize') customize(main)
+  else {
+    const mounted = main.querySelector('#patterns')
+    if (!mounted) home()
+    if (!mounted || pattern) selectPattern(pattern || patterns[0], parts, notify)
+  }
 
+  const active = part ? '#components' : pattern ? '#patterns/chat' : hash
   for (const link of document.querySelectorAll('.nav a')) {
-    if (link.hash === (part ? '#components' : hash)) link.setAttribute('aria-current', 'page')
+    if (link.hash === active) link.setAttribute('aria-current', 'page')
     else link.removeAttribute('aria-current')
   }
-  const target = main.querySelector(hash === '#components' ? '#components' : '.docs')
+  const section = pattern ? '#patterns' : hash === '#components' ? hash : null
+  const target = main.querySelector(section || '.docs')
   target?.focus({ preventScroll: true })
-  if (hash === '#components') target.scrollIntoView()
+  if (section) target.scrollIntoView()
   else window.scrollTo(0, 0)
 }
 
 function setTheme(mode) {
   const dark = mode === 'dark'
   document.documentElement.dataset.monoTheme = dark ? 'dark' : 'light'
+  main.querySelectorAll('#patterns iframe').forEach(syncTheme)
   theme.innerHTML = icon(dark ? 'sun' : 'moon', 20)
   theme.title = dark ? 'ライトテーマ' : 'ダークテーマ'
   theme.setAttribute('aria-label', theme.title + 'に切り替える')
@@ -148,6 +168,8 @@ async function copy(button) {
 }
 
 const pages = [
+  ...patterns.map(p => ({ name: p.name, label: p.label, url: '#patterns/' + p.id, tags: 'patterns 画面例 ' + p.info })),
+  { name: 'Build CSS', label: '必要な部品だけ保存', url: '#customize', tags: '選択 部分 軽量 ダウンロード カスタム' },
   ...parts.map(p => ({ name: p.name, label: p.label, url: '#component/' + p.id, tags: p.group })),
   { name: 'Tokens', label: 'デザイントークン', url: '#tokens', tags: 'カラー 色 余白 サイズ color spacing radius' },
   { name: 'Guide', label: '導入ガイド', url: '#guide', tags: '使い方 インストール css ダウンロード' },
@@ -237,6 +259,7 @@ document.addEventListener('click', e => {
 })
 
 main.addEventListener('submit', e => {
+  if (e.target.method === 'dialog') return
   e.preventDefault()
   notify('フォームの入力例です。送信は行いません。')
 })
