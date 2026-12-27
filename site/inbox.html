@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>受信トレイ · Mono</title>
+  <link rel="stylesheet" href="./mono.css">
+  <style>
+    body { margin: 0; background: var(--mono-bg); }
+    .mono-inbox {
+      display: grid;
+      grid-template-columns: clamp(20rem, 35%, 25rem) minmax(0, 1fr);
+      height: 100dvh;
+    }
+    .mono-inbox > section { overflow: auto; }
+    .mono-inbox-list { border-inline-end: 1px solid var(--mono-border); }
+    .mono-inbox header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--mono-space-2);
+      padding: var(--mono-space-4);
+    }
+    .mono-inbox-list header { padding-bottom: 0; }
+    .mono-inbox-list header button { font-size: var(--mono-xs); }
+    .mono-inbox .mono-segmented { margin: var(--mono-space-3) var(--mono-space-4); }
+    .mono-inbox-items { display: grid; gap: var(--mono-space-1); padding: 0 var(--mono-space-2) var(--mono-space-2); }
+    .mono-inbox-detail header { border-bottom: 1px solid var(--mono-border); }
+    .mono-inbox-detail article { max-width: 36rem; margin-inline: auto; padding: clamp(1rem, 4vw, 3rem); gap: var(--mono-space-5); }
+    .mono-inbox-detail .mono-heading { font-size: var(--mono-xl); letter-spacing: -0.03em; }
+    .mono-inbox-detail .mono-empty { min-height: 100%; box-sizing: border-box; }
+    .mono-inbox-cover { width: 100%; max-height: 14rem; border-radius: var(--mono-radius); background: #111; }
+    @media (max-width: 42rem) {
+      .mono-inbox { grid-template-columns: minmax(0, 1fr); }
+      .mono-inbox-list { border: 0; }
+      .mono-inbox:has(article) .mono-inbox-list,
+      .mono-inbox:not(:has(article)) .mono-inbox-detail { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="mono-inbox">
+    <section class="mono-inbox-list" aria-label="通知一覧">
+      <header>
+        <div class="mono-row">
+          <h1 class="mono-heading">受信トレイ</h1>
+          <span class="mono-badge" id="count" role="status"></span>
+        </div>
+        <button type="button" id="read-all" class="mono-button mono-button--small mono-button--ghost">すべて既読にする</button>
+      </header>
+      <div class="mono-segmented" role="group" aria-label="通知の絞り込み">
+        <label><input type="radio" name="filter" value="all" checked>すべて</label>
+        <label><input type="radio" name="filter" value="unread">未読</label>
+      </div>
+      <div class="mono-inbox-items"></div>
+    </section>
+    <section class="mono-inbox-detail" aria-label="通知の詳細"></section>
+  </main>
+
+  <template id="notification">
+    <button class="mono-notification" type="button">
+      <span class="mono-avatar" aria-hidden="true"></span>
+      <span class="mono-notification-body"><strong></strong><span></span></span>
+      <time></time>
+      <span class="mono-unread" role="img" aria-label="未読"></span>
+    </button>
+  </template>
+  <template id="detail">
+    <header>
+      <button type="button" id="back" class="mono-button mono-button--small mono-button--ghost">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M20 12H4m7-7-7 7 7 7"/>
+        </svg>
+        一覧に戻る
+      </button>
+      <button type="button" id="toggle" class="mono-button mono-button--small mono-button--outline"></button>
+    </header>
+    <article class="mono-stack">
+      <div class="mono-row">
+        <span class="mono-avatar" aria-hidden="true"></span>
+        <strong></strong>
+        <time class="mono-muted"></time>
+      </div>
+      <h2 class="mono-heading"></h2>
+      <p class="mono-text"></p>
+    </article>
+  </template>
+  <template id="cover">
+    <svg class="mono-inbox-cover" viewBox="0 0 520 190" role="img" aria-label="白い円弧を重ねた黒地の表紙案、FORM 第1号">
+      <g fill="none" stroke="#fff" stroke-width="2">
+        <circle cx="390" cy="95" r="140"/><circle cx="390" cy="95" r="130"/>
+        <circle cx="390" cy="95" r="120"/><circle cx="390" cy="95" r="110"/>
+        <circle cx="390" cy="95" r="100"/><circle cx="390" cy="95" r="90"/>
+        <circle cx="390" cy="95" r="80"/><circle cx="390" cy="95" r="70"/>
+        <circle cx="390" cy="95" r="60"/><circle cx="390" cy="95" r="50" fill="#fff"/>
+      </g>
+      <g font-family="Arial, sans-serif" fill="#fff">
+        <text x="24" y="78" font-size="70" font-weight="bold" letter-spacing="-5">FORM</text>
+        <text x="30" y="159" font-size="13" letter-spacing="2">VOL. 01 — DESIGN</text>
+      </g>
+    </svg>
+  </template>
+
+  <script>
+    // Sample data lives in this page only. Opening a notification marks it as read.
+    const notices = [
+      { from: '佐藤 美咲', time: '14:32', avatar: 'sphere', title: '表紙案のレビュー', read: true, cover: true,
+        message: '創刊号の表紙を更新しました。タイトルを大きくし、円の間隔を広げています。入稿前にバランスを確認してもらえますか？' },
+      { from: '高橋 蓮', time: '13:18', avatar: 'stripe', title: '新しいコメント', read: false,
+        message: '記事の一覧で、写真の比率を統一しました。スマートフォンの縦向きでも見出しが読みやすくなりました。' },
+      { from: '青木 結衣', time: '12:06', avatar: 'check', title: 'デザインの承認', read: false,
+        message: '特集ページの見出しと本文を確認しました。このデザインで実装を進めてください。' },
+      { from: '高橋 蓮', time: '11:50', avatar: 'stripe', title: '編集会議のお知らせ', read: true,
+        message: '今日の編集会議は 16 時からです。次号のテーマと取材先を決めます。' },
+      { from: '佐藤 美咲', time: '10:21', avatar: 'sphere', title: '新しいメンション', read: false,
+        message: '撮影ガイドの「写真の選び方」に作例を追加しました。気になる箇所があれば教えてください。' },
+      { from: '青木 結衣', time: '09:15', avatar: 'check', title: '入稿日の変更', read: true,
+        message: '入稿日を金曜日に変更しました。木曜日の午前中までに最終チェックをお願いします。' },
+    ]
+
+    const items = document.querySelector('.mono-inbox-items')
+    const pane = document.querySelector('.mono-inbox-detail')
+    const count = document.querySelector('#count')
+    const readAll = document.querySelector('#read-all')
+    const unreadOnly = document.querySelector('[value="unread"]')
+    let current = matchMedia('(max-width: 42rem)').matches ? null : notices[0]
+
+    function renderList() {
+      const unread = notices.filter(item => !item.read)
+      count.textContent = unread.length
+      count.setAttribute('aria-label', '未読 ' + unread.length + ' 件')
+      readAll.disabled = !unread.length
+      items.replaceChildren()
+      for (const item of unreadOnly.checked ? unread : notices) {
+        const button = document.querySelector('#notification').content.firstElementChild.cloneNode(true)
+        button.querySelector('.mono-avatar').classList.add('mono-avatar--' + item.avatar)
+        button.querySelector('strong').textContent = item.title
+        button.querySelector('.mono-notification-body span').textContent = item.from
+        button.querySelector('time').textContent = item.time
+        button.querySelector('.mono-unread').hidden = item.read
+        if (current === item) button.setAttribute('aria-current', 'true')
+        button.onclick = () => {
+          current = item
+          item.read = true
+          renderList()
+          renderDetail()
+          pane.querySelector('#back').focus()
+        }
+        items.append(button)
+      }
+      if (!items.childElementCount) {
+        items.innerHTML = '<div class="mono-empty"><strong>未読の通知はありません</strong><span>すべての通知を確認しました。</span></div>'
+      }
+    }
+
+    function renderDetail() {
+      if (!current) {
+        pane.innerHTML = '<div class="mono-empty"><strong>通知を選択してください</strong><span>ここに内容が表示されます。</span></div>'
+        return
+      }
+      pane.replaceChildren(document.querySelector('#detail').content.cloneNode(true))
+      pane.querySelector('.mono-avatar').classList.add('mono-avatar--' + current.avatar)
+      pane.querySelector('strong').textContent = current.from
+      pane.querySelector('time').textContent = current.time
+      pane.querySelector('h2').textContent = current.title
+      pane.querySelector('p').textContent = current.message
+      if (current.cover) pane.querySelector('article').append(document.querySelector('#cover').content.cloneNode(true))
+      pane.querySelector('#back').onclick = closeDetail
+      const toggle = pane.querySelector('#toggle')
+      toggle.textContent = current.read ? '未読にする' : '既読にする'
+      toggle.onclick = () => {
+        current.read = !current.read
+        toggle.textContent = current.read ? '未読にする' : '既読にする'
+        renderList()
+      }
+    }
+
+    function closeDetail() {
+      const previous = items.querySelector('[aria-current]')
+      current = null
+      previous?.removeAttribute('aria-current')
+      renderDetail()
+      const target = previous || document.querySelector('[name="filter"]:checked')
+      target.focus()
+    }
+
+    readAll.onclick = () => {
+      for (const item of notices) item.read = true
+      renderList()
+      renderDetail()
+      document.querySelector('[name="filter"]:checked').focus()
+    }
+    document.querySelector('.mono-segmented').onchange = () => {
+      current = null
+      renderList()
+      renderDetail()
+    }
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && current) closeDetail()
+    })
+    renderList()
+    renderDetail()
+  </script>
+</body>
+</html>
