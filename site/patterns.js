@@ -76,6 +76,7 @@ export function patternSection() {
       <p></p>
       <details>
         <summary>使い方と関連する部品</summary>
+        <p>タッチ端末では画面例をタップすると全画面で操作できます。PC では画面例の中をクリックするか Tab キーで移動すると、その中をスクロールできます。</p>
         <p>保存またはコピーした HTML には、この画面で使う CSS と JavaScript が含まれます。ファイルをそのままブラウザーで開けます。入力内容はページを再読み込みすると消えます。</p>
         <nav aria-label="関連する部品"></nav>
       </details>
@@ -86,6 +87,40 @@ export function patternSection() {
 export function syncTheme(frame) {
   const root = frame.contentDocument?.documentElement
   if (root) root.dataset.monoTheme = document.documentElement.dataset.monoTheme
+}
+
+// A swipe over a touch preview should scroll the catalog. Open the same
+// frame in the top layer for interaction, so closing it keeps the user's work.
+function setupPreview(screens) {
+  if (!matchMedia('(pointer: coarse)').matches) return
+  screens.innerHTML = `<dialog class="preview-dialog" aria-labelledby="preview-name" inert>
+    <header><strong id="preview-name"></strong>
+      <button type="button" class="close-preview">閉じる ${icon('close', 16)}</button>
+    </header>
+  </dialog>
+  <button type="button" class="start-preview" aria-haspopup="dialog">
+    <span>${icon('expand', 16)} 画面例を操作する</span>
+  </button>`
+  const panel = screens.querySelector('.preview-dialog')
+  const start = screens.querySelector('.start-preview')
+  start.onclick = () => {
+    panel.inert = false
+    panel.showModal()
+  }
+  panel.querySelector('.close-preview').onclick = () => panel.close()
+  panel.onclose = () => { if (!panel.open) panel.inert = true }
+}
+
+// An unfocused embedded page can otherwise capture the next wheel gesture
+// midway through scrolling the catalog. Leave zoom and horizontal pans alone.
+function forwardWheel(frame, event) {
+  if (document.activeElement === frame || !event.cancelable || event.defaultPrevented ||
+      event.ctrlKey || event.metaKey || event.shiftKey || event.altKey ||
+      Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return
+  const unit = event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? innerHeight :
+    event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 : 1
+  event.preventDefault()
+  window.scrollBy(0, event.deltaY * unit)
 }
 
 export function selectPattern(pattern, parts, notify) {
@@ -99,6 +134,9 @@ export function selectPattern(pattern, parts, notify) {
   select.value = pattern.id
   select.onchange = () => { location.hash = '#patterns/' + select.value }
   const screens = area.querySelector('.screens')
+  if (!screens.childElementCount) setupPreview(screens)
+  const panel = screens.querySelector('.preview-dialog')
+  if (panel) panel.querySelector('strong').textContent = pattern.label
   const toggle = area.querySelector('.show-source')
   const sizes = area.querySelectorAll('[data-size]')
   for (const size of sizes) {
@@ -117,10 +155,16 @@ export function selectPattern(pattern, parts, notify) {
   if (!frame) {
     frame = document.createElement('iframe')
     frame.title = pattern.label + 'の操作例'
-    frame.onload = () => syncTheme(frame)
+    frame.onload = () => {
+      syncTheme(frame)
+      if (!panel) {
+        frame.contentWindow.addEventListener('wheel', event => forwardWheel(frame, event), { passive: false })
+      }
+    }
     frame.loading = 'lazy'
     frame.src = path
-    screens.append(frame)
+    const host = panel || screens
+    host.append(frame)
   }
   frame.hidden = false
   area.querySelector('.example-info p').textContent = pattern.info
