@@ -1,11 +1,12 @@
 import { icon } from './icons.js'
+import { modernParts } from './modern.js'
 
 // Each example is both the live demo and the HTML copied by the reader.
 function part(id, name, label, group, guidance, examples, thumbnail) {
   return { id, name, label, group, guidance, examples, thumbnail: thumbnail ?? Object.values(examples)[0] }
 }
 
-export const groups = ['すべて', '入力', '表示', 'ナビゲーション', 'フィードバック']
+export const groups = ['すべて', 'チャット', 'アプリ', '入力', '表示', 'ナビゲーション', 'フィードバック']
 
 const emailInput = `<label class="mono-input-icon">
   ${icon('mail', 17)}
@@ -14,12 +15,11 @@ const emailInput = `<label class="mono-input-icon">
 </label>`
 
 export const parts = [
+  ...modernParts(part),
   part('button', 'Button', 'ボタン', '入力',
     '画面で最も優先する操作に塗りつぶしたボタンを使います。フォームを送信しない場合は type="button" を指定します。', {
-      基本: `<div class="mono-row">
-  <button class="mono-button" type="button">Primary</button>
-  <button class="mono-button mono-button--outline" type="button">Secondary</button>
-</div>`,
+      基本: `<button class="mono-button" type="button">Primary</button>
+<button class="mono-button mono-button--outline" type="button">Secondary</button>`,
       アイコン付き: `<button class="mono-button" type="button">
   ${icon('plus', 16)}
   追加する
