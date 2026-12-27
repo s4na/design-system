@@ -50,16 +50,16 @@ export function workParts(part) {
     part('metadata', 'Metadata', '担当者や更新日などの補足情報', '表示',
       'カードや見出しの下に短い情報を並べます。項目名と値を 1 組ずつ div で囲むと、幅に合わせて組ごとに折り返します。', {
         基本: `<dl class="mono-metadata">
-  <div><dt>担当</dt><dd>XX XX</dd></div>
+  <div><dt>担当</dt><dd>XXX XX</dd></div>
   <div><dt>更新</dt><dd><time datetime="2026-06-09">6月9日</time></dd></div>
 </dl>`,
         長い表示名: `<dl class="mono-metadata">
-  <div><dt>担当</dt><dd>XXXXXXXXXXXXXXXXXXXXXXXX YYYYYYYYYYYYYYYYYYYYYYYY</dd></div>
+  <div><dt>担当</dt><dd>XXXXXXXXXX XXXXXXX</dd></div>
   <div><dt>更新</dt><dd><time datetime="2026-06-09">6月9日</time></dd></div>
 </dl>`,
         複数項目: `<dl class="mono-metadata">
   <div><dt>部署</dt><dd>編集部</dd></div>
-  <div><dt>担当</dt><dd>WW WW</dd></div>
+  <div><dt>担当</dt><dd>XX XXX</dd></div>
   <div><dt>連絡先</dt><dd>editorial-team@example.com</dd></div>
 </dl>`,
       }),
