@@ -99,6 +99,7 @@ SOFTWARE.
 
 .mono-stack { flex-direction: column; }
 .mono-row { flex-wrap: wrap; align-items: center; }
+.mono-row--fill > * { flex: 1 1 var(--mono-item-min, 10rem); min-inline-size: 0; }
 .mono-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--mono-column-min, 14rem)), 1fr));
@@ -149,6 +150,7 @@ SOFTWARE.
 .mono-button--ghost { color: var(--mono-fg); background: transparent; }
 .mono-button--small { --mono-control: 2rem; padding: var(--mono-space-1) var(--mono-space-3); }
 .mono-button--icon { inline-size: var(--mono-control); padding: 0; }
+.mono-button > svg, .mono-check { flex: none; }
 .mono-button:hover:enabled, a.mono-button:hover { background: color-mix(in srgb, var(--mono-fg) 85%, var(--mono-bg)); }
 .mono-button:is(.mono-button--outline, .mono-button--ghost):hover:not(:disabled) { background: var(--mono-subtle); }
 .mono-button:active:not(:disabled) { transform: translateY(1px); }
@@ -230,6 +232,7 @@ textarea.mono-input { resize: vertical; min-block-size: 5rem; }
 /* Data display */
 .mono-card, .mono-alert {
   display: grid;
+  min-inline-size: 0;
   gap: var(--mono-space-3);
   background: var(--mono-bg);
   padding: var(--mono-space-5);
@@ -237,8 +240,11 @@ textarea.mono-input { resize: vertical; min-block-size: 5rem; }
   border-radius: var(--mono-radius-lg);
 }
 
-.mono-card { box-shadow: var(--mono-shadow); }
-.mono-alert { grid-template-columns: auto 1fr; align-items: start; padding: var(--mono-space-4); }
+.mono-card {
+  box-shadow: var(--mono-shadow);
+  padding-inline: min(var(--mono-space-5), 6%);
+}
+.mono-alert { grid-template-columns: auto minmax(0, 1fr); align-items: start; padding: var(--mono-space-4); }
 .mono-alert--error { border-color: currentColor; color: var(--mono-error); }
 .mono-alert > :only-child { grid-column: 1 / -1; }
 .mono-badge {
@@ -269,9 +275,17 @@ textarea.mono-input { resize: vertical; min-block-size: 5rem; }
   object-fit: cover;
 }
 
-.mono-avatars { display: flex; isolation: isolate; }
-.mono-avatars .mono-avatar { box-shadow: 0 0 0 2px var(--mono-bg); }
-.mono-avatars .mono-avatar + .mono-avatar { margin-inline-start: -0.5rem; }
+.mono-avatars {
+  display: flex;
+  flex-wrap: wrap;
+  isolation: isolate;
+  row-gap: var(--mono-space-2);
+  padding-inline-end: var(--mono-space-2);
+}
+.mono-avatars .mono-avatar {
+  box-shadow: 0 0 0 2px var(--mono-bg);
+  margin-inline-end: calc(-1 * var(--mono-space-2));
+}
 .mono-avatar--stripe { background: repeating-linear-gradient(-50deg, #111 0 3px, #fff 3px 6px); }
 .mono-avatar--sphere { background: radial-gradient(circle at 35% 18%, #fff, #d2d2d2 23%, #141414 76%); }
 .mono-avatar--check { background: repeating-conic-gradient(#fff 0 25%, #151515 0 50%) 0 0/1rem 1rem; }
@@ -288,14 +302,27 @@ textarea.mono-input { resize: vertical; min-block-size: 5rem; }
 .mono-table th { font-weight: 550; color: var(--mono-muted); }
 .mono-table tbody tr:last-child td { border-bottom: 0; }
 
+.mono-table-scroll {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow-x: auto;
+}
+.mono-table-scroll > .mono-table { min-inline-size: var(--mono-table-min, 32rem); }
+
 .mono-description {
   display: grid;
+  container-type: inline-size;
+  inline-size: 100%;
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
   gap: var(--mono-space-2) var(--mono-space-4);
   margin: 0;
 }
 .mono-description dt { color: var(--mono-muted); }
 .mono-description dd { margin: 0; }
+@container (max-width: 20rem) {
+  .mono-description > :is(dt, dd) { grid-column: 1 / -1; }
+  .mono-description > dd + dt { margin-block-start: var(--mono-space-2); }
+}
 
 /* Navigation and disclosure */
 .mono-popover {
@@ -390,7 +417,13 @@ textarea.mono-input { resize: vertical; min-block-size: 5rem; }
 }
 
 @media (pointer: coarse) {
-  .mono-input { font-size: var(--mono-base); }
+  .mono-input { font-size: max(16px, var(--mono-base)); }
+  .mono-button, .mono-input, .mono-switch, .mono-choice, .mono-range,
+  .mono-pagination a, .mono-breadcrumb a, .mono-accordion summary {
+    min-block-size: max(44px, var(--mono-control));
+  }
+  .mono-button--icon, .mono-pagination a { min-inline-size: max(44px, var(--mono-control)); }
+  .mono-breadcrumb a { display: inline-flex; align-items: center; }
 }
 
 @media (forced-colors: active) {
