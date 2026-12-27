@@ -51,9 +51,39 @@ jobs:
         with:
           path: ${{ runner.temp }}/mono-pages
 
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - browser: firefox
+            os: ubuntu-24.04
+          - browser: webkit
+            os: ubuntu-24.04
+          - browser: safari
+            os: macos-15
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install test tools
+        run: npm ci --prefix scripts/browser --ignore-scripts
+      - name: Install Playwright browser
+        if: matrix.browser != 'safari'
+        run: scripts/browser/node_modules/.bin/playwright install --with-deps "${{ matrix.browser }}"
+      - name: Enable Safari automation
+        if: matrix.browser == 'safari'
+        run: sudo safaridriver --enable
+      - name: Run browser regressions
+        run: node scripts/check.mjs "${{ matrix.browser }}"
+
   deploy:
     if: github.ref == 'refs/heads/main'
-    needs: check
+    needs: [check, browser]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
