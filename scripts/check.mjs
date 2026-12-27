@@ -97,6 +97,16 @@ function smoke(exampleControl) {
 
       const preview = document.querySelector('#patterns iframe')
       expect(preview && new URL(preview.src).pathname.endsWith('/chat.html'), 'Missing Chat preview')
+      const selector = document.querySelector('.pattern-select')
+      const frameTop = () => document.querySelector('.screens').getBoundingClientRect().top
+      const initialTop = frameTop()
+      selector.value = 'library'
+      selector.dispatchEvent(new Event('change'))
+      expect(location.hash === '#patterns/library' && document.querySelector('iframe:not([hidden])').src.endsWith('/library.html'),
+        'Cannot switch examples')
+      expect(frameTop() === initialTop, 'Changing the example moved the page')
+      document.querySelector('.example-links a[href="#patterns/chat"]').click()
+      expect(!preview.hidden && preview.isConnected && frameTop() === initialTop, 'Chat moved or reloaded')
       checkColumns(document.querySelector('#gallery'))
       for (const sample of document.querySelectorAll('#gallery .sample')) checkWidth(sample)
       const background = () => getComputedStyle(document.documentElement).getPropertyValue('--mono-bg')
