@@ -1,5 +1,5 @@
 /*!
-Mono v1.1.0 · https://github.com/s4na/design-system
+Mono v1.2.0 · https://github.com/s4na/design-system
 MIT License
 
 Copyright (c) 2026 s4na
@@ -1218,3 +1218,321 @@ button.mono-task:hover { border-color: var(--mono-outline); }
   background: currentColor;
 }
 .mono-timeline time { display: block; color: var(--mono-muted); font-size: var(--mono-xs); }
+/* @part calendar */
+.mono-calendar {
+  inline-size: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.mono-calendar :is(th, td) { padding: 1px; }
+.mono-calendar th {
+  font-size: var(--mono-xs);
+  color: var(--mono-muted);
+  font-weight: 500;
+  padding-block: var(--mono-space-3);
+}
+.mono-calendar :is(button, time) {
+  position: relative;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  min-block-size: var(--mono-day-height, 2.75rem);
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--mono-radius);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.mono-calendar button { cursor: pointer; touch-action: manipulation; }
+.mono-calendar button:hover { background: var(--mono-subtle); color: var(--mono-fg); }
+.mono-calendar button:focus-visible { outline: 2px solid var(--mono-fg); outline-offset: 1px; }
+.mono-calendar [data-outside] { color: var(--mono-muted); }
+.mono-calendar [aria-current="date"] { border-color: var(--mono-fg); font-weight: 650; }
+.mono-calendar button[aria-pressed="true"] { background: var(--mono-fg); color: var(--mono-bg); }
+.mono-calendar [data-event]::after {
+  content: "";
+  position: absolute;
+  inset-block-end: 10%;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+}
+@media (pointer: coarse) {
+  .mono-calendar button { min-block-size: max(44px, var(--mono-day-height, 2.75rem)); }
+}
+@media (forced-colors: active) {
+  .mono-calendar button[aria-pressed="true"] { border: 3px solid Highlight; }
+}
+
+/* @part date-tile */
+.mono-date-tile {
+  display: inline-grid;
+  flex: none;
+  min-inline-size: 3.25rem;
+  text-align: center;
+  border: 1px solid var(--mono-border);
+  border-radius: var(--mono-radius);
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+.mono-date-tile > span { background: var(--mono-fg); color: var(--mono-bg); font-size: var(--mono-xs); padding-inline: var(--mono-space-2); }
+.mono-date-tile > strong { font-size: var(--mono-lg); background: var(--mono-bg); }
+
+/* @part event */
+.mono-event {
+  display: grid;
+  inline-size: 100%;
+  gap: var(--mono-space-1);
+  padding: var(--mono-space-3) var(--mono-space-4);
+  text-align: start;
+  background: var(--mono-bg);
+  border: 1px solid var(--mono-border);
+  border-inline-start: 3px solid var(--mono-fg);
+  border-radius: var(--mono-radius);
+}
+.mono-event > span { color: var(--mono-muted); font-size: var(--mono-xs); font-variant-numeric: tabular-nums; }
+button.mono-event { cursor: pointer; }
+button.mono-event:hover { background: var(--mono-subtle); }
+
+/* @part time-range */
+.mono-time-range {
+  display: grid;
+  inline-size: 100%;
+  gap: var(--mono-space-3);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+}
+
+/* @part metric */
+.mono-metric {
+  display: grid;
+  align-content: start;
+  gap: var(--mono-space-1);
+  min-inline-size: 0;
+  font-variant-numeric: tabular-nums;
+}
+.mono-metric > strong { font-size: var(--mono-xl); line-height: 1.2; letter-spacing: -.03em; }
+.mono-metric > :is(span, small) { font-size: var(--mono-xs); color: var(--mono-muted); }
+
+/* @part trend */
+.mono-trend {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mono-space-1);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  font-size: var(--mono-xs);
+  font-weight: 550;
+}
+.mono-trend::before { content: "↗" / ""; }
+.mono-trend--down::before { content: "↘" / ""; }
+.mono-trend--flat::before { content: "→" / ""; }
+
+/* @part bars */
+.mono-bars {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-template-rows: 1fr;
+  inline-size: 100%;
+  block-size: 8rem;
+  background: repeating-linear-gradient(to top, var(--mono-border) 0 1px, transparent 1px 25%);
+}
+.mono-bars > :is(i, button) {
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  min-inline-size: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  border: none;
+}
+.mono-bars > :is(i, button)::before {
+  content: "";
+  inline-size: 68%;
+  max-inline-size: 4rem;
+  block-size: clamp(0%, var(--mono-value, 0%), 100%);
+  background: currentColor;
+  border-start-start-radius: var(--mono-radius-sm);
+  border-start-end-radius: var(--mono-radius-sm);
+}
+.mono-bars > button { cursor: pointer; }
+.mono-bars > button[aria-pressed="false"]:not(:hover)::before { opacity: .5; }
+.mono-bars > button:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+@media (forced-colors: active) {
+  .mono-bars > :is(i, button)::before { background: CanvasText; }
+  .mono-bars > button[aria-pressed="true"]::before { background: Highlight; }
+}
+
+/* @part sparkline */
+.mono-sparkline {
+  display: block;
+  inline-size: 6rem;
+  max-inline-size: 100%;
+  block-size: 2rem;
+  color: var(--mono-fg);
+}
+.mono-sparkline polyline {
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linejoin: round;
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+
+/* @part sort */
+.mono-sort {
+  display: inline-flex;
+  gap: var(--mono-space-1);
+  align-items: center;
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  min-block-size: 2rem;
+  padding: 0;
+}
+.mono-sort::after { content: "↕" / ""; }
+[aria-sort="ascending"] .mono-sort::after { content: "↑" / ""; }
+[aria-sort="descending"] .mono-sort::after { content: "↓" / ""; }
+.mono-sort:hover { text-decoration: underline; text-underline-offset: 3px; }
+@media (pointer: coarse) { .mono-sort { min-block-size: 44px; } }
+
+/* @part bulk */
+.mono-bulk {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--mono-space-2);
+  border-radius: var(--mono-radius-lg);
+  border: 1px solid var(--mono-outline);
+  padding: var(--mono-space-2) var(--mono-space-3);
+  background: var(--mono-bg);
+  box-shadow: var(--mono-shadow);
+}
+.mono-bulk[hidden] { display: none; }
+.mono-bulk > :first-child { margin-inline-end: auto; }
+
+/* @part steps */
+.mono-steps {
+  display: flex;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  align-items: center;
+  gap: var(--mono-space-2);
+  counter-reset: step;
+}
+.mono-steps li {
+  display: flex;
+  align-items: center;
+  gap: var(--mono-space-2);
+  counter-increment: step;
+  font-size: var(--mono-xs);
+  color: var(--mono-muted);
+}
+.mono-steps li:not(:last-child) { flex: 1; }
+.mono-steps li:not(:last-child)::after { content: ""; height: 1px; flex: 1; background: var(--mono-border); }
+.mono-steps li::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  min-inline-size: 1.5rem;
+  block-size: 1.5rem;
+  border: 1px solid var(--mono-border);
+  border-radius: var(--mono-pill);
+}
+.mono-steps li[aria-current="step"] { color: var(--mono-fg); font-weight: 650; }
+.mono-steps li[aria-current="step"]::before { background: var(--mono-fg); color: var(--mono-bg); border-color: var(--mono-fg); }
+.mono-steps li[data-done]::before { content: "✓" / "完了"; border-color: currentColor; }
+
+/* @part option-card */
+.mono-option-card {
+  display: flex;
+  gap: var(--mono-space-3);
+  align-items: center;
+  padding: var(--mono-space-4);
+  border-radius: var(--mono-radius-lg);
+  border: 1px solid var(--mono-border);
+  cursor: pointer;
+  min-inline-size: 0;
+}
+.mono-option-card input { margin: 0; inline-size: 1.125rem; block-size: 1.125rem; accent-color: var(--mono-fg); flex: none; }
+.mono-option-card small { display: block; color: var(--mono-muted); font-size: var(--mono-xs); }
+.mono-option-card:has(:checked) { border-color: var(--mono-fg); background: var(--mono-subtle); }
+.mono-option-card:has(:focus-visible) { outline: 2px solid var(--mono-fg); outline-offset: 2px; }
+.mono-option-card:has(:disabled) { cursor: not-allowed; opacity: .55; }
+
+/* @part input-group */
+.mono-input-group {
+  display: flex;
+  border-radius: var(--mono-radius);
+  border: 1px solid var(--mono-outline);
+  align-items: center;
+  padding-inline: var(--mono-space-3);
+  gap: var(--mono-space-2);
+  color: var(--mono-muted);
+  background: var(--mono-bg);
+}
+.mono-input-group:focus-within { outline: 2px solid var(--mono-fg); outline-offset: 2px; }
+.mono-input-group:has([aria-invalid="true"]) { border-color: var(--mono-error); }
+.mono-input-group input {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: var(--mono-control);
+  border: none;
+  background: transparent;
+  font: inherit;
+  color: var(--mono-fg);
+  padding: 0;
+  outline: none;
+}
+@media (pointer: coarse) {
+  .mono-input-group input { min-block-size: 44px; font-size: max(var(--mono-base), 16px); }
+}
+
+/* @part count */
+.mono-count { font-size: var(--mono-xs); color: var(--mono-muted); font-variant-numeric: tabular-nums; margin-inline-start: auto; }
+.mono-count[data-over] { color: var(--mono-error); font-weight: 650; }
+
+/* @part tags */
+.mono-tags { display: flex; flex-wrap: wrap; gap: var(--mono-space-2); margin: 0; padding: 0; list-style: none; }
+.mono-tags li {
+  display: flex;
+  gap: var(--mono-space-2);
+  align-items: center;
+  background: var(--mono-subtle);
+  border-radius: var(--mono-pill);
+  padding: var(--mono-space-1) var(--mono-space-3);
+  max-inline-size: 100%;
+  box-sizing: border-box;
+}
+.mono-tags button {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+  border: 0;
+  min-inline-size: 1.5rem;
+  min-block-size: 1.5rem;
+}
+.mono-tags button:hover { background: var(--mono-border); border-radius: var(--mono-pill); }
+.mono-tags button:focus-visible { outline: 2px solid; }
+@media (pointer: coarse) {
+  .mono-tags button { min-inline-size: 44px; min-block-size: 44px; }
+}
+
+/* @part error-list */
+.mono-error-list {
+  color: var(--mono-error);
+  padding: var(--mono-space-3) var(--mono-space-4);
+  border: 1px solid;
+  border-radius: var(--mono-radius);
+}
+.mono-error-list ul { padding-inline-start: 1.4rem; margin: var(--mono-space-2) 0 0; }
+.mono-error-list a { color: inherit; text-underline-offset: .2em; text-decoration: underline; }
