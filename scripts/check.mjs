@@ -36,6 +36,32 @@ function smoke(exampleControl) {
       `${element.id || element.className || element.tagName} overflows (${element.scrollWidth}px in ${element.clientWidth}px)`)
   }
 
+  function checkPage() {
+    checkWidth()
+    // Hidden panels still share IDs with the current view.
+    for (const el of document.querySelectorAll('[id]')) {
+      expect(document.getElementById(el.id) === el, `Duplicate or empty id="${el.id}"`)
+    }
+    for (const label of document.querySelectorAll('label[for]')) {
+      expect(label.control, `Missing control for label="${label.htmlFor}"`)
+    }
+    for (const attr of ['aria-labelledby', 'aria-describedby', 'aria-controls', 'popovertarget']) {
+      for (const el of document.querySelectorAll(`[${attr}]`)) {
+        for (const id of el.getAttribute(attr).trim().split(/\s+/)) {
+          expect(document.getElementById(id), `Missing #${id} referenced by ${attr}`)
+        }
+      }
+    }
+    // Inert thumbnails are illustrations. Check interactive examples in their detail views.
+    for (const el of document.querySelectorAll('button, a[href], input, textarea, select')) {
+      if (el.closest('[inert]') || !el.checkVisibility({ visibilityProperty: true })) continue
+      if (el.ariaLabel?.trim() || el.hasAttribute('aria-labelledby') || el.title.trim()) continue
+      if (el.matches('button, a') && (el.textContent.trim() || el.querySelector('img[alt]:not([alt=""])'))) continue
+      if (el.labels && [...el.labels].some(label => label.textContent.trim())) continue
+      throw new Error(`Missing control label: ${el.outerHTML.slice(0, 120)}`)
+    }
+  }
+
   function checkColumns(grid, stacked = mobile) {
     checkWidth(grid)
     const [first, second] = grid.children
@@ -47,13 +73,13 @@ function smoke(exampleControl) {
     const changed = new Promise(resolve => addEventListener('hashchange', resolve, { once: true }))
     location.hash = hash
     await changed
-    checkWidth()
+    checkPage()
     return document.querySelector('main').innerText.trim()
   }
 
   window.addEventListener('load', async () => {
     try {
-      checkWidth()
+      checkPage()
       const cssURL = new URL('./mono.css', location.href).href
       const sheet = [...document.styleSheets].find(s => s.href === cssURL || s.ownerNode.hasAttribute('data-mono-styles'))
       expect(sheet?.cssRules.length, 'Missing or empty mono.css')
@@ -68,6 +94,7 @@ function smoke(exampleControl) {
         if (location.pathname.endsWith('/settings.html')) {
           const input = document.querySelector('#display-name')
           document.querySelector('#edit').click()
+          checkPage()
           const name = 'X'.repeat(64) + ' ' + 'X'.repeat(64)
           expect(!input.hasAttribute('maxlength') || input.maxLength >= name.length, 'Long display name truncated')
           input.value = name
@@ -86,12 +113,25 @@ function smoke(exampleControl) {
             search.dispatchEvent(new Event('input'))
           }
           expect(progress.value === 2 && progress.max === 7, 'Initial board totals')
+          for (const card of document.querySelectorAll('.mono-task')) {
+            checkWidth(card)
+            const owner = card.querySelector('small')
+            checkWidth(owner)
+            expect(owner.scrollHeight <= owner.clientHeight, 'Clipped owner name')
+          }
+          filter('Ｘ　ＸＸ')
+          expect(progress.max === 2, 'Short owner name matched a longer one')
+          filter('X　 ｘX')
+          expect(progress.max === 2, 'Mixed-width owner search')
           filter('xxx xx')
           document.querySelector('#views [value="list"]').click()
           const tasks = document.querySelectorAll('.task-list .mono-task')
           expect(tasks.length === 3 && progress.value === 1 && progress.max === 3, 'Lost filters on view change')
-          checkWidth()
+          checkPage()
+          expect([...tasks].every(task => task.querySelector('small').textContent === 'ＸＸＸ　ＸＸ'),
+            'Expected full-width display names after ASCII search')
           tasks[0].click()
+          checkPage()
           document.querySelector('#stage').value = '完了'
           document.querySelector('#deadline').value = '2026-06-12'
           document.querySelector('dialog form').requestSubmit()
@@ -108,6 +148,7 @@ function smoke(exampleControl) {
           const first = items.querySelector('button')
           first.click()
           expect(detail.open, 'Card did not open')
+          checkPage()
           checkWidth(detail)
           const input = detail.querySelector('#tags input')
           input.value = '試作'
@@ -200,7 +241,7 @@ function smoke(exampleControl) {
         }
         for (const button of document.querySelectorAll('[data-variant][aria-pressed="false"]')) {
           button.click()
-          checkWidth()
+          checkPage()
           checkSnippet()
         }
       }
@@ -228,6 +269,23 @@ function smoke(exampleControl) {
       const gallery = await visit('#components')
       expect(guide && tokens && new Set([guide, tokens, gallery]).size === 3, 'Guide or tokens page missing')
       expect(document.querySelector('#gallery'), 'Cannot return to the gallery')
+      const input = document.querySelector('.gallery-search input')
+      function searchFor(query, id) {
+        input.value = query
+        input.dispatchEvent(new Event('input'))
+        const first = document.querySelector('#gallery .tile > a')
+        expect(first?.hash === '#component/' + id, `Expected ${id} first for ${query}`)
+        return first
+      }
+      searchFor('.mono-error', 'input')
+      searchFor('.mono-toast--floating', 'toast')
+      const first = searchFor('．ｍｏｎｏ－ｂｕｔｔｏｎ', 'button')
+      first.click()
+      expect(document.querySelector('.docs h1')?.textContent === 'Button', 'Wrong detail page')
+      // The frames share a session history. Use the Components route to return independently.
+      await visit('#components')
+      expect(input.value === '．ｍｏｎｏ－ｂｕｔｔｏｎ' && document.querySelector('#gallery .tile > a')?.hash === first.hash,
+        'Lost search results on returning from component details')
       result.textContent ||= `PASS: ${routes.length} components, ${snippets.size} examples, CSS builder, guide, tokens and theme`
     } catch (error) {
       if (!result.textContent) fail(error.stack)

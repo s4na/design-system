@@ -189,14 +189,14 @@ console.log(theme)</code></pre>`,
         基本: `<div class="mono-board">
   <section class="mono-lane">
     <header><strong>進行中</strong></header>
-    <article class="mono-task"><strong>表紙を調整</strong><small>XXX XX</small></article>
+    <article class="mono-task"><strong>表紙を調整</strong><small>ＸＸＸ　ＸＸ</small></article>
   </section>
   <section class="mono-lane">
     <header><strong>完了</strong></header>
-    <article class="mono-task"><strong>原稿を確認</strong><small>XXXX XXX</small></article>
+    <article class="mono-task"><strong>原稿を確認</strong><small>ＸＸＸＸ　ＸＸＸ</small></article>
   </section>
 </div>`,
-      }, '<article class="mono-task"><strong>表紙を調整</strong><small>XXX XX</small></article>'),
+      }, '<article class="mono-task"><strong>表紙を調整</strong><small>ＸＸＸ　ＸＸ</small></article>'),
     part('dropzone', 'Dropzone', 'ファイル選択・ドロップ', '入力',
       'ファイル選択ダイアログとドロップの両方で使えます。ファイル画面の例では選択内容を一覧で確認できます。', {
         基本: `<label class="mono-dropzone">

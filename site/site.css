@@ -715,11 +715,16 @@ footer svg { width: 14px; }
 }
 @media (pointer: coarse) {
   .screens { --height: clamp(330px, 58svh, 540px); }
-  .share, .chosen-only, .clear, .example-links a, .show-source, .tool, .views button, .search-trigger, .filters button, .nav a, .code-bar button {
+  .share, .chosen-only, .clear, .example-links a, .show-source, .tool, .views button, .search-trigger, .filters button, .nav a, .code-bar button,
+  .return, .part-actions a, .example-info nav a, .query input, .gallery-search input {
     min-height: 44px;
     min-width: 44px;
   }
-  .nav a { display: flex; align-items: center; }
+  .nav a, .example-info nav a { display: flex; align-items: center; }
+  .return { margin-block: -10px 16px; }
+  .part-actions, .example-info nav { row-gap: 4px; }
+  .example-info summary, .guide-full summary, .from-source summary { padding-block: 12px; }
+  .gallery-search input { font-size: 16px; }
   .search-trigger kbd { display: none; }
   .search-trigger { margin-right: 0; }
   .actions { gap: 2px; }

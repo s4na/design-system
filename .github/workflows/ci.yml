@@ -40,7 +40,7 @@ jobs:
           "$RUNNER_TEMP/actionlint"
           "$RUNNER_TEMP/ghalint" run
 
-      - name: Check the design system and documentation
+      - name: Check CSS, labels, navigation and responsive layouts in Chrome
         run: node scripts/check.mjs
 
       - name: Build standalone examples and component stylesheets
