@@ -1,6 +1,5 @@
 import { icon } from './icons.js'
 
-const send = '<button type="submit" class="mono-send" aria-label="送信">↑</button>'
 const typing = '<span class="mono-typing" role="status" aria-label="応答中"><i></i><i></i><i></i></span>'
 const thumbnail = label => `<button type="button" class="mono-button mono-button--outline">${label}</button>`
 const open = (id, label) => `<button class="mono-button mono-button--outline" type="button" onclick="document.getElementById('${id}').showModal()">${label}</button>`
@@ -23,14 +22,44 @@ export function modernParts(part) {
         基本: `<form class="mono-composer" method="post">
   <textarea name="message" rows="1" aria-label="メッセージ" placeholder="メッセージを入力…" required></textarea>
   <div class="mono-composer-tools">
-    ${send}
+    <button type="submit" class="mono-send" aria-label="送信">
+      ${icon('up', 24, 2.5)}
+    </button>
   </div>
-</form>`,
+</form>
+<!--
+Heroicons (24/outline/arrow-up.svg)
+https://github.com/tailwindlabs/heroicons
+
+MIT License
+
+Copyright (c) Tailwind Labs, Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->`,
         応答中: `<div class="mono-composer">
   <textarea rows="1" aria-label="次のメッセージ" placeholder="次のメッセージを入力…"></textarea>
   <div class="mono-composer-tools">
     ${typing}
-    <button type="button" class="mono-send" aria-label="停止">■</button>
+    <button type="button" class="mono-send" aria-label="停止">
+      ${icon('stop', 24)}
+    </button>
   </div>
 </div>`,
       }),

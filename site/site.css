@@ -62,6 +62,7 @@ body > main { flex: 1; padding-bottom: 84px; }
 }
 .search-trigger:hover { border-color: var(--mono-outline); }
 .tool { width: 36px; height: 36px; border-radius: 7px; display: grid; place-items: center; }
+.actions a { width: auto; padding-inline: 2px; font-size: 14px; font-weight: 500; }
 .tool:hover, .filters button:hover { background: var(--mono-subtle); }
 .menu { display: none; }
 
@@ -535,7 +536,7 @@ body:has(.preview-dialog:modal) { visibility: hidden; }
 footer { border-top: 1px solid var(--mono-border); color: var(--mono-muted); font-size: 14px; }
 footer .wrap, footer a { display: flex; gap: 24px; align-items: center; }
 footer .wrap { padding-block: 32px; }
-footer a { gap: 4px; }
+footer a { gap: 4px; min-height: 24px; }
 footer a:first-of-type { margin-left: auto; }
 footer a:hover { color: var(--mono-fg); }
 footer svg { width: 14px; }
@@ -716,7 +717,7 @@ footer svg { width: 14px; }
 @media (pointer: coarse) {
   .screens { --height: clamp(330px, 58svh, 540px); }
   .share, .chosen-only, .clear, .example-links a, .show-source, .tool, .views button, .search-trigger, .filters button, .nav a, .code-bar button,
-  .return, .part-actions a, .example-info nav a, .query input, .gallery-search input {
+  .return, .part-actions a, .example-info nav a, .query input, .gallery-search input, footer a {
     min-height: 44px;
     min-width: 44px;
   }

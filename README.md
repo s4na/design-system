@@ -172,6 +172,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory site
 
 - [site/mono.css](site/mono.css) では、スタイルの直前に `/* @part button */` のようなコメントを行頭から 1 行で書きます。`mono-` を除いたクラス名を指定し、組み合わせて使うスタイルには `/* @part table-scroll table */` のように複数の名前を並べます。この場合は両方のクラスを使うときだけ出力します。次の `@part` までのルールをまとめて書き出すので、関連するメディアクエリも同じ範囲に置きます。
 - [site/catalog.js](site/catalog.js) または [site/modern.js](site/modern.js) に部品の ID、使い方、HTML を追加します。使用例の HTML はプレビュー、コピー、CSS の抽出に使うため、必要なクラス名を明記します。
+- アイコンは [site/icons.js](site/icons.js) の図形を再利用し、コピー用 HTML と単体画面には必要な SVG だけを埋め込みます。アイコンだけのボタンは、ボタンに操作名を示す `aria-label`、SVG に `aria-hidden="true"` を指定します。外部のアイコンを追加・更新するときは、[SVG の検査と更新手順](AGENTS.md)に従ってください。
 
 Node.js 22.12 以降と Chrome を用意し、次のコマンドで検証します。必要に応じて環境変数 `CHROME` にブラウザーの実行ファイルを指定してください。
 
@@ -207,4 +208,8 @@ Safari は macOS の実ブラウザーで検証します。iPhone 実機のソ�
 
 ## ライセンス
 
-[MIT ライセンス](LICENSE) です。部品を選んで生成した CSS や単体 HTML を再配布する場合も、著作権表示とライセンス文を残してください。
+Mono は [MIT ライセンス](LICENSE) で配布しています。部品を選んで生成した CSS や単体 HTML を再配布する場合も、著作権表示とライセンス文を残してください。
+
+Composer とチャット画面の送信ボタンには、Tailwind Labs の [Heroicons](https://github.com/tailwindlabs/heroicons)（MIT）を使っています。`24/outline/arrow-up.svg` から矢印の座標だけを取り込み、線幅を 1.5 から 2.5 に変更しました。開発時に使うバージョンは [scripts/icons/package.json](scripts/icons/package.json) で固定しています。
+
+送信アイコンを含む HTML を再配布するときは、Heroicons の著作権表示とライセンス文も残してください。[Mono と Heroicons のライセンス全文](site/licenses.txt)を確認できます。

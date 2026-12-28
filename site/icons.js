@@ -9,6 +9,9 @@ const shapes = {
   search: '<circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/>',
   moon: '<path d="M20.8 14A9 9 0 1 1 10 3.2 8 8 0 0 0 20.8 14Z"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5m0-15.6-1.5 1.5M5.7 18.3l-1.5 1.5"/>',
+  // Heroicons (MIT), 24/outline/arrow-up.svg. See licenses.txt and scripts/icons/.
+  up: '<path d="M4.5 10.5L12 3 19.5 10.5M12 3V21"/>',
+  stop: '<rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor" stroke="none"/>',
   right: '<path d="M4 12h16m-7-7 7 7-7 7"/>',
   left: '<path d="M20 12H4m7-7-7 7 7 7"/>',
   diagonal: '<path d="M5 19 19 5M6 5h13v13"/>',
@@ -24,6 +27,6 @@ const shapes = {
   list: '<path d="M3 5h2m4 0h12M3 12h2m4 0h12M3 19h2m4 0h12"/>',
 }
 
-export function icon(name, size = 18) {
-  return `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">${shapes[name]}</svg>`
+export function icon(name, size = 18, strokeWidth = 1.8) {
+  return `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${strokeWidth}" stroke-linejoin="round" stroke-linecap="round">${shapes[name]}</svg>`
 }

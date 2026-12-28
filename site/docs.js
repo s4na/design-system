@@ -127,7 +127,9 @@ body {
     <p><a href="#patterns/chat">Patterns</a> で画面を選び、保存アイコンから HTML を取得します。<a href="#patterns/dashboard">集計結果の CSV 保存</a>、<a href="#patterns/calendar">予定の登録</a>、<a href="#patterns/setup">複数ステップの入力と JSON 保存</a>も試せます。画面ごとに使う CSS と操作用の JavaScript が含まれ、オフラインでも動きます。入力内容はメモリー上にだけ保持します。チャットは端末内でメモを整形する例です。実際のサービスに組み込む場合は、通信や保存の処理を追加してください。</p>
 
     <h2>利用と再配布</h2>
-    <p><a href="https://github.com/s4na/design-system/blob/main/LICENSE">MIT ライセンス</a>で公開しています。商用利用や変更も可能です。再配布する場合は CSS 冒頭の著作権表示とライセンス文を残してください。</p>
+    <p>Mono の CSS は MIT ライセンスで、商用利用や変更も可能です。再配布するときは、CSS 冒頭の著作権表示とライセンス文を残してください。</p>
+    <p><a href="#component/composer">Composer</a> とチャット画面の送信ボタンには、Heroicons の矢印を使っています。この矢印を含む HTML を再配布するときは、Heroicons の著作権表示と MIT ライセンス文を記したコメントも残してください。</p>
+    <p><a href="./licenses.txt">Mono と Heroicons のライセンス全文</a></p>
   </article>`
 }
 

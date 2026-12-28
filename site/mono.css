@@ -1,5 +1,5 @@
 /*!
-Mono v1.5.0 · https://github.com/s4na/design-system
+Mono v1.5.1 · https://github.com/s4na/design-system
 MIT License
 
 Copyright (c) 2026 s4na
@@ -827,8 +827,10 @@ textarea.mono-input { resize: vertical; min-block-size: 5rem; }
   inline-size: 2.25rem;
   block-size: 2.25rem;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
-.mono-send:disabled { opacity: .35; cursor: not-allowed; }
+.mono-send:enabled:active { background: color-mix(in srgb, var(--mono-fg) 80%, var(--mono-bg)); }
+.mono-send:disabled { background: var(--mono-muted); opacity: 1; cursor: not-allowed; }
 @media (pointer: coarse) {
   .mono-send { min-block-size: 44px; min-inline-size: 44px; }
 }

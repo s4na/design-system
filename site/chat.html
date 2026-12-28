@@ -89,6 +89,32 @@
       #hint { font-size: .6875rem; }
     }
   </style>
+<!--
+Heroicons (24/outline/arrow-up.svg)
+https://github.com/tailwindlabs/heroicons
+
+MIT License
+
+Copyright (c) Tailwind Labs, Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
 </head>
 <body>
   <div class="mono-shell">
@@ -151,7 +177,8 @@
               <option value="steps">番号付き</option>
             </select>
             <button id="send" class="mono-send" aria-label="送信" disabled>
-              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 20V4m-7 7 7-7 7 7"/></svg>
+              <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M4.5 10.5L12 3 19.5 10.5M12 3V21"/></svg>
+              <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" hidden><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
             </button>
           </div>
         </form>
@@ -198,7 +225,8 @@
   <script>
     const $ = id => document.getElementById(id)
     const log = $('log'), draft = $('draft'), drawer = $('drawer'), sidebar = $('sidebar')
-    const send = $('send'), arrow = send.firstElementChild
+    const send = $('send')
+    const [arrow, square] = send.children
     const search = $('search'), settings = $('settings'), nameInput = $('name')
     const chats = [], deleted = []
     let current, stop, notification
@@ -221,7 +249,8 @@
       $('attachment').querySelector('span').textContent = current.pending ? '読み込み中… ' + current.pending.name : current.file?.name || ''
       send.disabled = !stop && (!!current.pending || (!draft.value.trim() && !current.file))
       send.setAttribute('aria-label', stop ? '停止' : '送信')
-      send.replaceChildren(stop ? '■' : arrow)
+      arrow.toggleAttribute('hidden', !!stop)
+      square.toggleAttribute('hidden', !stop)
       $('export').disabled = !current.messages.length || !!stop
       if (!CSS.supports('field-sizing', 'content')) {
         draft.style.height = 'auto'

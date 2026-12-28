@@ -37,6 +37,20 @@ function smoke(exampleControl, catalog) {
       `${element.id || element.className || element.tagName} overflows (${element.scrollWidth}px in ${element.clientWidth}px)`)
   }
 
+  function checkComposerIcon(button) {
+    const icons = [...button.querySelectorAll('svg')].filter(svg => svg.getClientRects().length)
+    expect(icons.length === 1, 'Expected one visible Composer icon')
+    const [svg] = icons
+    const box = button.getBoundingClientRect()
+    expect(getComputedStyle(button).opacity === '1', 'Composer button fades the icon')
+    const mark = svg.firstElementChild.getBoundingClientRect()
+    expect(mark.width >= 12 && mark.height >= 12 && mark.width < box.width && mark.height < box.height,
+      'Composer icon is too small or clipped')
+    expect(Math.abs(mark.left + mark.right - box.left - box.right) <= 2 &&
+      Math.abs(mark.top + mark.bottom - box.top - box.bottom) <= 2, 'Composer icon is off center')
+    return svg.innerHTML
+  }
+
   function checkPage() {
     checkWidth()
     // Hidden panels still share IDs with the current view.
@@ -92,6 +106,22 @@ function smoke(exampleControl, catalog) {
         const visible = controls.some(el => el.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
         expect(document.body.innerText.trim() && visible,
           `Missing visible content or ${exampleControl}`)
+        if (location.pathname.endsWith('/chat.html')) {
+          const send = document.querySelector('#send')
+          const draft = document.querySelector('#draft')
+          const arrow = checkComposerIcon(send)
+          draft.value = '準備、確認'
+          draft.dispatchEvent(new Event('input'))
+          expect(!send.disabled, 'Cannot send a draft')
+          send.click()
+          if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            expect(send.getAttribute('aria-label') === '停止', 'Missing stop action')
+            expect(checkComposerIcon(send) !== arrow, 'Stop icon did not replace the arrow')
+            send.click()
+          }
+          expect(send.disabled && send.getAttribute('aria-label') === '送信', 'Send action did not return')
+          expect(checkComposerIcon(send) === arrow, 'Missing send arrow after reply')
+        }
         if (location.pathname.endsWith('/settings.html')) {
           const input = document.querySelector('#display-name')
           document.querySelector('#edit').click()
@@ -229,6 +259,7 @@ function smoke(exampleControl, catalog) {
       const snippets = new Set()
       function checkSnippet() {
         checkWidth(document.querySelector('#preview'))
+        if (location.hash === '#component/composer') checkComposerIcon(document.querySelector('#preview .mono-send'))
         const row = document.querySelector('#preview .mono-row--fill')
         if (row) checkColumns(row)
         const table = document.querySelector('#preview .mono-table-scroll')

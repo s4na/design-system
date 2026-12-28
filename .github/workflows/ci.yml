@@ -51,6 +51,24 @@ jobs:
         with:
           path: ${{ runner.temp }}/mono-pages
 
+  icons:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the pinned registry source and SVG rejection tests
+        run: |
+          node scripts/icons/check-source.mjs
+          node --test scripts/icons/arrow.test.mjs
+      - name: Verify the send arrow and licenses without running package scripts
+        run: |
+          npm ci --prefix scripts/icons --ignore-scripts --no-bin-links --no-audit --no-fund
+          node scripts/icons/sync.mjs
+
   browser:
     strategy:
       fail-fast: false
@@ -83,7 +101,7 @@ jobs:
 
   deploy:
     if: github.ref == 'refs/heads/main'
-    needs: [check, browser]
+    needs: [check, browser, icons]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
