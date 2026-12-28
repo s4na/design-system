@@ -1,0 +1,7 @@
+{
+  "name": "mono-icon-source",
+  "private": true,
+  "devDependencies": {
+    "heroicons": "2.2.0"
+  }
+}
