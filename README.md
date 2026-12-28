@@ -172,6 +172,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory site
 
 - [site/mono.css](site/mono.css) では、スタイルの直前に `/* @part button */` のようなコメントを行頭から 1 行で書きます。`mono-` を除いたクラス名を指定し、組み合わせて使うスタイルには `/* @part table-scroll table */` のように複数の名前を並べます。この場合は両方のクラスを使うときだけ出力します。次の `@part` までのルールをまとめて書き出すので、関連するメディアクエリも同じ範囲に置きます。
 - [site/catalog.js](site/catalog.js) または [site/modern.js](site/modern.js) に部品の ID、使い方、HTML を追加します。使用例の HTML はプレビュー、コピー、CSS の抽出に使うため、必要なクラス名を明記します。
+- アイコンは [site/icons.js](site/icons.js) の図形を再利用し、コピー用 HTML と単体画面には必要な SVG だけを埋め込みます。アイコンだけのボタンは、ボタンに操作名を示す `aria-label`、SVG に `aria-hidden="true"` を指定します。外部の SVG を採用する場合は、出典とバージョンを記録し、再配布に必要な著作権表示やライセンス文を配布物に含めてください。
 
 Node.js 22.12 以降と Chrome を用意し、次のコマンドで検証します。必要に応じて環境変数 `CHROME` にブラウザーの実行ファイルを指定してください。
 
