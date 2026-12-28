@@ -1,6 +1,5 @@
 import { icon } from './icons.js'
 
-const send = '<button type="submit" class="mono-send" aria-label="送信">↑</button>'
 const typing = '<span class="mono-typing" role="status" aria-label="応答中"><i></i><i></i><i></i></span>'
 const thumbnail = label => `<button type="button" class="mono-button mono-button--outline">${label}</button>`
 const open = (id, label) => `<button class="mono-button mono-button--outline" type="button" onclick="document.getElementById('${id}').showModal()">${label}</button>`
@@ -23,14 +22,18 @@ export function modernParts(part) {
         基本: `<form class="mono-composer" method="post">
   <textarea name="message" rows="1" aria-label="メッセージ" placeholder="メッセージを入力…" required></textarea>
   <div class="mono-composer-tools">
-    ${send}
+    <button type="submit" class="mono-send" aria-label="送信">
+      ${icon('up', 24, 2.5)}
+    </button>
   </div>
 </form>`,
         応答中: `<div class="mono-composer">
   <textarea rows="1" aria-label="次のメッセージ" placeholder="次のメッセージを入力…"></textarea>
   <div class="mono-composer-tools">
     ${typing}
-    <button type="button" class="mono-send" aria-label="停止">■</button>
+    <button type="button" class="mono-send" aria-label="停止">
+      ${icon('stop', 24)}
+    </button>
   </div>
 </div>`,
       }),
